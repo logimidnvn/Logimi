@@ -295,6 +295,26 @@ h2.sec{align-items:center;gap:8px}
 .fin2 .r{text-align:right}
 .fin2 .fv{white-space:nowrap;font-weight:700;color:var(--ink);font-size:clamp(16px,4.8vw,19px);letter-spacing:-.2px}
 .fin2 .fv.big1{font-size:clamp(22px,6.6vw,28px);color:var(--g)}
+/* Man khoa thiet bi moi */
+#gate{position:fixed;inset:0;z-index:50;background:var(--bg,#FAF8F5);overflow:auto;display:flex;align-items:center;justify-content:center;padding:20px}
+#gate .gbox{width:100%;max-width:420px;display:flex;flex-direction:column;gap:12px}
+#gate h1{margin:0;font-size:22px;font-weight:700}#gate p{margin:0;color:var(--mut);line-height:1.5;font-size:14px}
+#gate .glogo{width:52px;height:52px;border-radius:16px;background:var(--o2,#F26B1D);color:#fff;display:grid;place-items:center}
+#gate .glogo .ic{width:28px;height:28px;stroke:#fff}
+#gate .gst{min-height:18px;text-align:center;font-size:13px}
+#gate .gl{background:none;border:0;color:var(--mut);text-decoration:underline;font:inherit;font-size:13px;padding:6px;cursor:pointer}
+/* Nut AI noi o goc phai moi trang */
+#aib{position:fixed;right:max(16px,calc(50% - 254px));bottom:calc(158px + env(safe-area-inset-bottom));z-index:21;width:54px;height:54px;border-radius:50%;border:0;background:var(--o);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;box-shadow:0 6px 18px rgba(242,107,29,.4);cursor:pointer;padding:0}
+#aib[hidden]{display:none}#aib .ic{width:20px;height:20px;stroke:#fff}#aib b{font-size:10px;font-weight:700;line-height:1;margin-top:1px}
+#aib .aibd{position:absolute;top:-3px;right:-3px;min-width:20px;height:20px;border-radius:10px;background:var(--r);color:#fff;font:700 11px/20px system-ui;text-align:center;padding:0 5px;font-style:normal;border:2px solid var(--bg)}
+.seg{max-width:100%}.seg button{min-width:0;padding-left:6px;padding-right:6px;white-space:nowrap}
+.seg button{flex:1 1 auto;font-size:12.5px;min-width:0}
+.zb{display:inline-flex;align-items:center;font-size:10.5px;font-weight:600;line-height:1;color:#0068FF;background:#E6F0FF;border-radius:8px;padding:3px 6px;margin-left:6px;vertical-align:middle;letter-spacing:.02em}
+@media (prefers-color-scheme:dark){.zb{color:#8db8ff;background:#1b2b47}}
+/* AI don gian */
+.aist{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.aist>div{background:var(--soft);border-radius:14px;padding:10px 8px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.aist span{font-size:11.5px;color:var(--mut)}.aist b{font-size:15px;font-weight:700;overflow-wrap:anywhere;line-height:1.2}.aist i{font-style:normal;font-size:11px;color:var(--mut)}
+.aifl{display:flex;gap:8px;overflow-x:auto;padding:12px 2px 4px;scrollbar-width:none}.aifl .chip{flex:none}
 </style>
 <script>
 let AUTO={n:0,items:[],running:false,blocked:false};
@@ -600,47 +620,112 @@ function loadImg(file){return new Promise((res,rej)=>{const u=URL.createObjectUR
 async function shrink(file,max,q){const im=await loadImg(file);const k=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight));const c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
  const url=c.toDataURL('image/jpeg',q);const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',q));return {url,blob,b64:url.split(',')[1]}}
 async function prepImg(file){const send=await shrink(file,1568,.85),keep=await shrink(file,900,.6);return {send,keep}}
-function pickFiles(opts={}){return new Promise(res=>{const f=$('#fileIn');f.value='';f.multiple=!!opts.multiple;f.accept='image/*';if(opts.capture)f.setAttribute('capture','environment');else f.removeAttribute('capture');
+let DEMO_RUN=false,DEMO_N=3289;
+function demoImg(kind){return new Promise(ok=>{const c=document.createElement('canvas'),g=c.getContext('2d');
+ if(kind==='id'){c.width=856;c.height=540;g.fillStyle='#e9f3ff';g.fillRect(0,0,856,540);g.fillStyle='#c0392b';g.font='bold 26px sans-serif';g.textAlign='center';g.fillText('CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM',428,52);g.fillStyle='#1f3a5f';g.font='bold 30px sans-serif';g.fillText('CĂN CƯỚC CÔNG DÂN (MẪU DEMO)',428,100);g.textAlign='left';g.fillStyle='#222';g.font='24px sans-serif';
+  ['Số: 079 090 001 234','Họ và tên: NGUYỄN VĂN AN','Ngày sinh: 01/02/1990','Giới tính: Nam','Quê quán: Long An','Thường trú: 12 Lê Lợi, Q.1, TP.HCM'].forEach((t,i)=>g.fillText(t,250,170+i*52));g.fillStyle='#9db4d0';g.fillRect(40,150,170,220);g.fillStyle='#fff';g.font='20px sans-serif';g.fillText('ẢNH',100,265)}
+ else{c.width=640;c.height=360;g.fillStyle='#2b2f36';g.fillRect(0,0,640,360);g.fillStyle='#b9c7a3';g.fillRect(70,90,500,150);g.fillStyle='#1c2416';g.font='bold 110px monospace';g.textAlign='center';g.fillText(String(DEMO_N).padStart(5,'0'),320,205);g.font='22px sans-serif';g.fillStyle='#ddd';g.fillText('kWh · CÔNG TƠ ĐIỆN TỬ (MẪU DEMO)',320,290)}
+ c.toBlob(b=>ok(new File([b],'demo-'+kind+'.jpg',{type:'image/jpeg'})),'image/jpeg',.9)})}
+function pickFiles(opts={}){if(DEMO_RUN)return demoImg(opts.capture?'meter':'id').then(f=>[f]);return new Promise(res=>{const f=$('#fileIn');f.value='';f.multiple=!!opts.multiple;f.accept='image/*';if(opts.capture)f.setAttribute('capture','environment');else f.removeAttribute('capture');
  f.onchange=()=>res(Array.from(f.files||[]));f.click()})}
 
 /* Bộ máy AI: Claude tích hợp (trong trình xem Claude) → API Key riêng → Demo */
 function engine(needImg=true){const m=sec.engine||'auto';
  if(m==='demo')return 'demo';if(m==='api')return sec.apiKey?'api':'demo';if(m==='claude')return SAMPLE&&(!needImg||SAMPLE_IMG)?'claude':'demo';
  if(SAMPLE&&(!needImg||SAMPLE_IMG))return 'claude';if(sec.apiKey)return 'api';return 'demo'}
-const ENG={claude:'Claude trong ứng dụng',api:'Claude API (key riêng)',demo:'Demo giả lập'};
-const SAMPLE_ERR={not_granted:'Bạn chưa cho phép trang dùng Claude. Bật lại bằng cách tải lại trang rồi bấm Cho phép.',sampling_disabled:'Tài khoản này chưa bật Claude cho artifact.',rate_limited:'Đã gọi Claude quá nhiều. Đợi một lúc rồi thử lại.',image_rejected:'Ảnh không hợp lệ hoặc quá lớn. Chọn ảnh khác.',images_unavailable:'Trình xem này không gửi được ảnh cho Claude.',refused:'Claude từ chối xử lý ảnh này.',invalid_json:'Claude trả về không đúng định dạng. Thử lại hoặc chụp rõ hơn.',session_expired:'Phiên đăng nhập Claude đã hết, hãy đăng nhập lại.',cancelled:'Đã hủy.',upstream_error:'Lỗi kết nối tạm thời tới Claude. Thử lại sau ít phút.'};
-function pickJson(t){t=String(t||'').trim();const f=t.match(/```(?:json)?\s*([\s\S]*?)```/);if(f)t=f[1];const a=t.search(/[{[]/),b=Math.max(t.lastIndexOf('}'),t.lastIndexOf(']'));if(a<0||b<a)throw new Error('AI không trả về JSON hợp lệ');return JSON.parse(t.slice(a,b+1))}
-async function callApi(prompt,imgs,maxTok){
- const body={model:sec.model||'claude-sonnet-5-5',max_tokens:maxTok||800,messages:[{role:'user',content:[...(imgs||[]).map(i=>({type:'image',source:{type:'base64',media_type:'image/jpeg',data:i.b64}})),{type:'text',text:prompt}]}]};
- let res;const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),60000);
- try{res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal:ctl.signal,headers:{'content-type':'application/json','x-api-key':sec.apiKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify(body)})}
- catch(e){clearTimeout(to);throw new Error(e.name==='AbortError'?'Claude API không phản hồi sau 60 giây.':'Không kết nối được Claude API. Nếu đang mở trong trình xem Claude, trang bị chặn gọi ra ngoài: hãy chọn “Claude trong ứng dụng”, hoặc tự host file HTML.')}
- clearTimeout(to);let j=null;try{j=await res.json()}catch(e){}
- if(!res.ok){const m=j?.error?.message||res.statusText;const map={400:'Yêu cầu không hợp lệ',401:'API Key sai hoặc đã bị thu hồi',403:'API Key không có quyền dùng model này',404:'Không tìm thấy model “'+(sec.model||'')+'”',413:'Ảnh quá lớn',429:'Vượt giới hạn tốc độ / hạn mức',500:'Lỗi máy chủ Anthropic',529:'Claude đang quá tải'};throw new Error((map[res.status]||('Lỗi HTTP '+res.status))+(m?': '+m:''))}
- return (j?.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('\n')}
-async function aiJson(prompt,imgs){const e=engine(!!(imgs&&imgs.length));
- if(e==='claude'){try{return await SAMPLE.json(prompt,{images:(imgs||[]).map(i=>i.blob),cache:false})}catch(x){throw new Error(SAMPLE_ERR[x?.code]||x?.message||'Lỗi khi gọi Claude')}}
- if(e==='api')return pickJson(await callApi(prompt+'\n\nChỉ trả lời bằng đúng một đối tượng JSON, không thêm chữ nào khác.',imgs));
- return null}
-async function aiText(prompt){const e=engine(false);
- if(e==='claude'){try{return (await SAMPLE(prompt,{modelTier:'quick',cache:false})).text.trim()}catch(x){throw new Error(SAMPLE_ERR[x?.code]||'Lỗi khi gọi Claude')}}
- if(e==='api')return (await callApi(prompt,[],600)).trim();return null}
-
-const METER_PROMPT=k=>`Đây là ảnh chụp đồng hồ ${k==='water'?'nước (m³)':'điện / công tơ điện (kWh)'} của một phòng trọ ở Việt Nam.
-Hãy đọc chỉ số đang hiển thị: chỉ lấy phần số nguyên (bỏ chữ số thập phân, thường là ô màu đỏ hoặc sau dấu phẩy), bỏ số 0 ở đầu.
-Nếu thấy nhãn/tên phòng dán gần đồng hồ (ví dụ "L1", "P3", "Phòng 102"), ghi lại.
-Trả về JSON: {"reading": số nguyên hoặc null nếu không đọc được, "confidence": số từ 0 đến 1, "room_label": chuỗi hoặc null, "meter_type": "electric"|"water"|"unknown", "note": "ghi chú ngắn tiếng Việt nếu ảnh mờ, bị che hoặc có nhiều đồng hồ"}`;
-const ID_PROMPT=`Đây là ảnh giấy tờ tùy thân Việt Nam (Căn cước công dân, Căn cước, CMND hoặc màn hình thẻ VNeID), có thể gồm mặt trước và mặt sau.
-Trích xuất chính xác như in trên giấy tờ, giữ dấu tiếng Việt, ngày theo dạng YYYY-MM-DD.
-Trả về JSON: {"doc_type":"CCCD"|"Căn cước"|"CMND"|"VNeID"|"khác","full_name":"","id_number":"","dob":"","gender":"Nam"|"Nữ"|"","nationality":"","hometown":"","permanent_address":"","issue_date":"","expiry_date":"","issued_by":"","confidence":0-1,"note":"ghi chú nếu ảnh mờ hoặc thiếu mặt"}
-Trường nào không thấy thì để chuỗi rỗng.`;
-async function scanMeter(file,kind,hint){const img=await prepImg(file);const e=engine(true);
- if(e==='demo'){await sleep(900);const old=+hint?.old||0,avg=+hint?.avg||110;const u=Math.max(15,Math.round(avg*(.8+Math.random()*.45)));return {reading:old+u,confidence:+(0.86+Math.random()*.1).toFixed(2),room_label:hint?.room||null,meter_type:kind==='water'?'water':'electric',note:'Kết quả giả lập (chế độ Demo) — hãy kiểm tra lại với ảnh.',img,engine:e}}
+const ENG={claude:'Claude trong ứng dụng',api:'Claude API (key riêng)',demo:'Demo giả lập',ocr:'OCR trên máy (miễn phí)'};
+/* ---- Đọc ảnh không dùng AI: QR của CCCD + OCR chữ số công tơ ---- */
+const TESS_URL='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+const loadScript=(u,g)=>window[g]?Promise.resolve(window[g]):new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=()=>window[g]?ok(window[g]):no(new Error('Không tải được thư viện đọc ảnh'));s.onerror=()=>no(new Error('Không tải được thư viện đọc ảnh (cần có mạng lần đầu)'));document.head.appendChild(s)});
+function fileCanvas(file,max){return new Promise((ok,no)=>{const im=new Image(),u=URL.createObjectURL(file);im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c)};im.onerror=()=>no(new Error('Không mở được ảnh'));im.src=u})}
+function otsuT(g){const h=new Array(256).fill(0);for(let i=0;i<g.length;i++)h[g[i]]++;let tot=g.length,sum=0;for(let i=0;i<256;i++)sum+=i*h[i];let sB=0,wB=0,mx=0,t=127;for(let i=0;i<256;i++){wB+=h[i];if(!wB)continue;const wF=tot-wB;if(!wF)break;sB+=i*h[i];const mB=sB/wB,mF=(sum-sB)/wF,v=wB*wF*(mB-mF)*(mB-mF);if(v>mx){mx=v;t=i}}return t}
+function findLcd(src){const k=360/src.width,w=360,h=Math.round(src.height*k),c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.drawImage(src,0,0,w,h);const d=g.getImageData(0,0,w,h).data;
+ let m=new Uint8Array(w*h);for(let p=0,i=0;p<m.length;p++,i+=4)m[p]=(.299*d[i]+.587*d[i+1]+.114*d[i+2])<80?1:0;
+ const R=7,t=new Uint8Array(w*h),o=new Uint8Array(w*h);const dil=(a,b,hr,vr)=>{for(let y=0;y<h;y++)for(let x=0;x<w;x++){let v=0;for(let dx=-hr;dx<=hr&&!v;dx++){const xx=x+dx;if(xx>=0&&xx<w&&a[y*w+xx])v=1}b[y*w+x]=v}};
+ dil(m,t,R,0);for(let x=0;x<w;x++)for(let y=0;y<h;y++){let v=1;for(let dx=-R;dx<=R&&v;dx++){const xx=x+dx;if(xx<0||xx>=w||!t[y*w+xx])v=0}o[y*w+x]=v}
+ const seen=new Uint8Array(w*h),res=[];for(let s0=0;s0<o.length;s0++){if(!o[s0]||seen[s0])continue;let x0=w,y0=h,x1=0,y1=0,a=0;const st=[s0];seen[s0]=1;while(st.length){const p=st.pop(),x=p%w,y=(p/w)|0;a++;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;for(const q of [p-1,p+1,p-w,p+w]){if(q<0||q>=o.length||seen[q]||!o[q])continue;if((q===p-1&&x===0)||(q===p+1&&x===w-1))continue;seen[q]=1;st.push(q)}}
+  const bw=x1-x0+1,bh=y1-y0+1,ar=bw/bh;if(bw>=w*.18&&ar>=2.3&&ar<=9&&a>=bw*bh*.45)res.push({x:x0/k,y:y0/k,w:bw/k,h:bh/k,a})}
+ return res.sort((p,q)=>q.a-p.a).slice(0,2)}
+function blurBox(a,w,h,r){const t=new Float32Array(w*h),o=new Float32Array(w*h);for(let y=0;y<h;y++){let s=0,n=0;for(let x=0;x<w+r;x++){if(x<w){s+=a[y*w+x];n++}const xo=x-2*r-1;if(xo>=0){s-=a[y*w+xo];n--}const xc=x-r;if(xc>=0&&xc<w)t[y*w+xc]=s/n}}
+ for(let x=0;x<w;x++){let s=0,n=0;for(let y=0;y<h+r;y++){if(y<h){s+=t[y*w+x];n++}const yo=y-2*r-1;if(yo>=0){s-=t[yo*w+x];n--}const yc=y-r;if(yc>=0&&yc<h)o[yc*w+x]=s/n}}return o}
+function lcdVariants(src,b){const px=Math.round(b.w*.03),py=Math.round(b.h*.06),x=Math.max(0,b.x-px),y=Math.max(0,b.y-py),w=Math.min(src.width-x,b.w+2*px),h=Math.min(src.height-y,b.h+2*py),k=Math.min(3,260/h),cw=Math.round(w*k),ch=Math.round(h*k),c=document.createElement('canvas');c.width=cw;c.height=ch;const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(src,x,y,w,h,0,0,cw,ch);
+ const d=g.getImageData(0,0,cw,ch).data,gr=new Float32Array(cw*ch);for(let p=0,i=0;p<gr.length;p++,i+=4)gr[p]=.299*d[i]+.587*d[i+1]+.114*d[i+2];
+ const mk=a=>{const c2=document.createElement('canvas');c2.width=cw;c2.height=ch;const g2=c2.getContext('2d'),o=g2.createImageData(cw,ch);for(let p=0,i=0;p<a.length;p++,i+=4){const v=Math.max(0,Math.min(255,a[p]));o.data[i]=o.data[i+1]=o.data[i+2]=v;o.data[i+3]=255}g2.putImageData(o,0,0);return c2},out=[];
+ const mx=new Float32Array(gr.length);for(let yy=0;yy<ch;yy++)for(let xx=0;xx<cw;xx++){let v=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const X=xx+dx,Y=yy+dy;if(X>=0&&X<cw&&Y>=0&&Y<ch&&gr[Y*cw+X]>v)v=gr[Y*cw+X]}mx[yy*cw+xx]=v}out.push(mk(mx));
+ const bl=blurBox(gr,cw,ch,Math.max(8,Math.round(ch/6))),nz=new Float32Array(gr.length);let lo=1e9,hi=-1e9;for(let p=0;p<gr.length;p++){nz[p]=gr[p]-bl[p];if(nz[p]<lo)lo=nz[p];if(nz[p]>hi)hi=nz[p]}const rg=(hi-lo)||1,n8=new Uint8Array(gr.length);for(let p=0;p<gr.length;p++)n8[p]=(nz[p]-lo)/rg*255;const t=otsuT(n8),bin=new Float32Array(gr.length);for(let p=0;p<gr.length;p++)bin[p]=n8[p]>t?255:0;out.push(mk(bin));
+ return out}
+function meterVariants(src){const out=[],boxes=findLcd(src);for(const b of boxes)out.push(...lcdVariants(src,b));out.lcd=boxes.length;if(boxes.length)return out;
+ const crops=[[0,0,1,1],[0,.2,1,.6],[0,.25,1,.35],[.1,.3,.8,.4]];
+ for(const [cx,cy,cw,ch] of crops){const w=Math.round(src.width*cw),h=Math.round(src.height*ch),k=Math.max(1,Math.min(3,900/h)),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(src,src.width*cx,src.height*cy,w,h,0,0,c.width,c.height);
+  const im=g.getImageData(0,0,c.width,c.height),d=im.data,gr=new Uint8Array(c.width*c.height);for(let p=0,i=0;i<d.length;i+=4,p++)gr[p]=.299*d[i]+.587*d[i+1]+.114*d[i+2];const t=otsuT(gr);
+  for(const inv of [0,1]){const c2=document.createElement('canvas');c2.width=c.width;c2.height=c.height;const g2=c2.getContext('2d'),o=g2.createImageData(c.width,c.height);for(let p=0,i=0;p<gr.length;p++,i+=4){const v=(gr[p]>t)^inv?255:0;o.data[i]=o.data[i+1]=o.data[i+2]=v;o.data[i+3]=255}g2.putImageData(o,0,0);out.push(c2)}}
+ return out}
+const SEG7={'1110111':0,'0010010':1,'1011101':2,'1011011':3,'0111010':4,'1101011':5,'1101111':6,'1010010':7,'1111111':8,'1111011':9,'1110010':7,'0100100':1};
+function lcdBinary(src,b){const x=Math.max(0,b.x+b.w*.04),y=Math.max(0,b.y+b.h*.14),w=b.w*.93,h=b.h*.74,k=Math.min(3,200/h),cw=Math.round(w*k),ch=Math.round(h*k),c=document.createElement('canvas');c.width=cw;c.height=ch;const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(src,x,y,w,h,0,0,cw,ch);
+ const d=g.getImageData(0,0,cw,ch).data,gr=new Float32Array(cw*ch);for(let p=0,i=0;p<gr.length;p++,i+=4)gr[p]=.299*d[i]+.587*d[i+1]+.114*d[i+2];
+ const bl=blurBox(gr,cw,ch,Math.max(8,Math.round(ch/5))),n8=new Uint8Array(gr.length);let lo=1e9,hi=-1e9;const nz=new Float32Array(gr.length);for(let p=0;p<gr.length;p++){nz[p]=gr[p]-bl[p];if(nz[p]<lo)lo=nz[p];if(nz[p]>hi)hi=nz[p]}for(let p=0;p<gr.length;p++)n8[p]=(nz[p]-lo)/((hi-lo)||1)*255;
+ const t=otsuT(n8),bin=new Uint8Array(gr.length);for(let p=0;p<gr.length;p++)bin[p]=n8[p]<=t?1:0;
+ const m=Math.round(ch*.03);for(let yy=0;yy<ch;yy++)for(let xx=0;xx<cw;xx++)if(yy<m||yy>=ch-m||xx<m||xx>=cw-m)bin[yy*cw+xx]=0;return {bin,w:cw,h:ch}}
+function segDecode(L){const {bin,w,h}=L;let best=null;
+ for(const sh of [-.3,-.2,-.15,-.1,0,.1,.15,.2,.3]){const o=new Uint8Array(w*h),cols=new Int32Array(w+Math.ceil(h*.6)+2);const off=Math.ceil(h*.3);
+  for(let y=0;y<h;y++){const dx=Math.round(sh*(y-h/2));for(let x=0;x<w;x++)if(bin[y*w+x]){const X=x+dx+off;if(X>=0&&X<w+2*off){o[y*w+Math.min(w-1,Math.max(0,X-off))]=1}}}
+  const cp=new Int32Array(w);for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(o[y*w+x])cp[x]++;let empty=0;for(let x=0;x<w;x++)if(cp[x]<h*.04)empty++;
+  if(!best||empty>best.empty)best={empty,o,cp,sh}}
+ const {o,cp}=best,runs=[];let st=-1;for(let x=0;x<=w;x++){const on=x<w&&cp[x]>=h*.04;if(on&&st<0)st=x;if(!on&&st>=0){runs.push([st,x-1]);st=-1}}
+ const boxes=runs.map(([a,b2])=>{let y0=h,y1=0;const bw=b2-a+1;for(let y=0;y<h;y++){let c=0;for(let x=a;x<=b2;x++)if(o[y*w+x])c++;if(c>=Math.max(2,bw*.3)){if(y<y0)y0=y;if(y>y1)y1=y}}return {x0:a,x1:b2,y0,y1,w:bw,h:y1-y0+1}}).filter(b=>b.w>=h*.07&&b.w<=h*.9&&b.h>=h*.25);
+ if(!boxes.length)return null;const mh=Math.max(...boxes.map(b=>b.h)),dig=boxes.filter(b=>b.h>=mh*.8);if(dig.length<3||dig.length>8)return null;
+ let txt='',okc=0;for(const b of dig){const fill=(xa,xb,ya,yb)=>{let c=0,n=0;const X0=b.x0+Math.round(b.w*xa),X1=b.x0+Math.round(b.w*xb),Y0=b.y0+Math.round(b.h*ya),Y1=b.y0+Math.round(b.h*yb);for(let y=Y0;y<=Y1;y++)for(let x=X0;x<=X1;x++){n++;if(o[y*w+x])c++}return n?c/n:0};
+  if(b.w<b.h*.38){txt+='1';okc++;continue}
+  const v=[fill(.2,.8,0,.17),fill(0,.3,.12,.45),fill(.7,1,.12,.45),fill(.2,.8,.42,.58),fill(0,.3,.55,.88),fill(.7,1,.55,.88),fill(.2,.8,.83,1)].map(f=>f>.5?1:0);
+  const key=[v[0],v[1],v[2],v[3],v[4],v[5],v[6]].join('');const mp={'1110111':0,'0010010':1,'1011101':2,'1011011':3,'0111010':4,'1101011':5,'1101111':6,'1010010':7,'1111111':8,'1111011':9};
+  if(key in mp){txt+=mp[key];okc++}else txt+='?'}
+ return {text:txt,ok:okc,total:dig.length,shear:best.sh}}
+function findBars(src){const W=480,k=W/src.width,w=W,h=Math.round(src.height*k),c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.drawImage(src,0,0,w,h);const d=g.getImageData(0,0,w,h).data,gr=new Uint8Array(w*h);for(let p=0,i=0;p<gr.length;p++,i+=4)gr[p]=.299*d[i]+.587*d[i+1]+.114*d[i+2];
+ const all=[];for(const T of [80,100,120,140]){const m=new Uint8Array(w*h),t=new Uint8Array(w*h),o=new Uint8Array(w*h),R=6;for(let p=0;p<m.length;p++)m[p]=gr[p]<T?1:0;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){let v=0;for(let dx=-R;dx<=R&&!v;dx++){const xx=x+dx;if(xx>=0&&xx<w&&m[y*w+xx])v=1}t[y*w+x]=v}
+  for(let x=0;x<w;x++)for(let y=0;y<h;y++){let v=1;for(let dx=-R;dx<=R&&v;dx++){const xx=x+dx;if(xx<0||xx>=w||!t[y*w+xx])v=0}o[y*w+x]=v}
+  const seen=new Uint8Array(w*h);for(let s0=0;s0<o.length;s0++){if(!o[s0]||seen[s0])continue;let x0=w,y0=h,x1=0,y1=0,a=0;const st=[s0];seen[s0]=1;while(st.length){const p=st.pop(),x=p%w,y=(p/w)|0;a++;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;for(const q of [p-1,p+1,p-w,p+w]){if(q<0||q>=o.length||seen[q]||!o[q])continue;if((q===p-1&&x===0)||(q===p+1&&x===w-1))continue;seen[q]=1;st.push(q)}}
+   const bw=x1-x0+1,bh=y1-y0+1,ar=bw/bh;if(bw>=w*.07&&bw<=w*.9&&ar>=2.3&&ar<=14&&a>=bw*bh*.35)all.push({x:x0/k,y:y0/k,w:bw/k,h:bh/k,a:a/(k*k)})}}
+ const out=[];for(const b of all.sort((p,q)=>q.a-p.a)){if(out.some(o=>{const ix=Math.max(0,Math.min(o.x+o.w,b.x+b.w)-Math.max(o.x,b.x)),iy=Math.max(0,Math.min(o.y+o.h,b.y+b.h)-Math.max(o.y,b.y));return ix*iy>.4*Math.min(o.w*o.h,b.w*b.h)}))continue;out.push(b);if(out.length>=2)break}return out}
+function barVariants(src,b){const out=[];for(const [a,z] of (b.w/b.h>5?[[.2,.8],[0,.65],[.3,.75]]:[[0,1]]))for(const th of [150,300])out.push(...barVar1(src,{x:b.x+b.w*a,y:b.y,w:b.w*(z-a),h:b.h},th));return out}
+function barVar1(src,b,th){const px=b.w*.04,py=b.h*.12,x=Math.max(0,b.x-px),y=Math.max(0,b.y-py),w=Math.min(src.width-x,b.w+2*px),h=Math.min(src.height-y,b.h+2*py),k=Math.min(8,th/h),cw=Math.round(w*k),ch=Math.round(h*k),c=document.createElement('canvas');c.width=cw;c.height=ch;const g=c.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(src,x,y,w,h,0,0,cw,ch);
+ const im=g.getImageData(0,0,cw,ch),d=im.data;let lo=255,hi=0;const gr=new Float32Array(cw*ch);for(let p=0,i=0;p<gr.length;p++,i+=4){gr[p]=.299*d[i]+.587*d[i+1]+.114*d[i+2];if(gr[p]<lo)lo=gr[p];if(gr[p]>hi)hi=gr[p]}
+ const mk=f=>{const c2=document.createElement('canvas');c2.width=cw+40;c2.height=ch+40;const g2=c2.getContext('2d');const o=g2.createImageData(cw+40,ch+40);const bg=f(gr[0]);for(let i=0;i<o.data.length;i+=4){o.data[i]=o.data[i+1]=o.data[i+2]=bg;o.data[i+3]=255}for(let yy=0;yy<ch;yy++)for(let xx=0;xx<cw;xx++){const v=f(gr[yy*cw+xx]),i=((yy+20)*(cw+40)+xx+20)*4;o.data[i]=o.data[i+1]=o.data[i+2]=v}g2.putImageData(o,0,0);return c2},rg=(hi-lo)||1;
+ return [mk(v=>v),mk(v=>(v-lo)/rg*255)]}
+function pickReading(strs,old){const L=old>0?String(Math.floor(old)).length:0,cand=[],votes={};
+ for(const t of strs){const dg=t.replace(/\D/g,'');if(dg.length<3)continue;const ws=new Set();if(L){for(let i=0;i+L<=dg.length;i++)ws.add(dg.slice(i,i+L))}else if(dg.length>=4){ws.add(dg.length>=6?dg.slice(0,5):dg)}
+  ws.forEach(x=>{const n=parseInt(x,10);if(!Number.isFinite(n))return;if(old>0&&(n<old||n-old>Math.max(800,old*.5)))return;votes[n]=(votes[n]||0)+1;cand.push(n)})}
+ if(!cand.length)return null;const best=cand.sort((a,b)=>(votes[b]-votes[a])||(old>0?(a-b):0))[0];return {reading:best,confidence:Math.min(.8,.35+.15*votes[best])}}
+function segClean(r,old){if(!r)return null;let t=r.text.replace(/\?+$/,'');if(!t||t.includes('?'))return null;const L=old>0?String(Math.floor(old)).length:0;if(L&&t.length===L+1&&/\?$/.test(r.text)===false)t=t.slice(0,-1);if(L&&t.length>L+1)return null;if(t.length<3||t.length>7)return null;
+ const n=parseInt(t,10);if(old>0&&(n<old||n-old>Math.max(800,old*.5)))return null;return {reading:n,confidence:L?.88:.7}}
+async function ocrMeter(file,hint){const src=await fileCanvas(file,1400),old0=+hint?.old||0;
+ try{for(const b of findLcd(src)){const o=segClean(segDecode(lcdBinary(src,b)),old0);if(o)return o}}catch(e){}
+ const T=await loadScript(TESS_URL,'Tesseract');
+ {const bx=findBars(src);if(bx.length){const w0=await T.createWorker('eng'),strs=[];try{await w0.setParameters({tessedit_char_whitelist:'0123456789'});for(const b of bx)for(const v of barVariants(src,b)){await w0.setParameters({tessedit_pageseg_mode:'7'});const {data}=await w0.recognize(v);strs.push(String(data.text||''))}}finally{try{await w0.terminate()}catch(e){}}
+  const pr=pickReading(strs,old0);if(pr)return pr}}
+ const vars=meterVariants(src);
+ const w=await T.createWorker('eng'),cand=[];
+ try{for(const psm of ['7','6']){await w.setParameters({tessedit_char_whitelist:'0123456789',tessedit_pageseg_mode:psm});
+   for(const v of vars){const {data}=await w.recognize(v);const ws=(data.words&&data.words.length)?data.words:[{text:data.text,confidence:data.confidence}];
+    for(const x of ws){const dg=(x.text||'').replace(/\D/g,'');if(dg.length>=3&&dg.length<=7)cand.push({n:parseInt(dg,10),len:dg.length,cf:(x.confidence||0)/100})}}}}
+ finally{try{await w.terminate()}catch(e){}}
+ if(!cand.length)return {reading:null,confidence:0};
+ const old=+hint?.old||0,lim=Math.max(600,(+hint?.avg||100)*6),votes={};cand.forEach(x=>{votes[x.n]=(votes[x.n]||0)+1});
+ const ok=cand.filter(x=>x.n>=old&&(!old||x.n-old<=lim)),pool=ok.length?ok:cand;
+ const sc=x=>x.cf+Math.min(.3,.1*(votes[x.n]-1))+(x.len>=4?.1:0)+(old&&x.len===String(old).length?.15:0);const best=pool.sort((a,b)=>sc(b)-sc(a))[0];
+ return {reading:best.n,confidence:Math.min(.95,Math.max(0,sc(best)*(ok.length?1:.6)))}}
+async function scanMeter(file,kind,hint){const img=await prepImg(file);const e=DEMO_RUN?'demo':engine(true);
+ if(!DEMO_RUN&&!(e==='demo'&&window.claude)&&(e==='demo'||!sec.camAI)){let o;try{o=await ocrMeter(file,hint)}catch(x){if(e==='demo')throw x;o=null}
+  if(o&&o.reading!=null&&(o.confidence>=.5||e==='demo'))return {reading:o.reading,confidence:o.confidence,room_label:null,meter_type:kind==='water'?'water':'electric',note:'Đọc bằng OCR miễn phí trên máy — hãy đối chiếu với ảnh trước khi lưu.',img,engine:'ocr'};
+  if(e==='demo')throw new Error('OCR chưa đọc được số. Chụp gần, thẳng và đủ sáng hơn, hoặc nhập tay.')}
+ if(e==='demo'){await sleep(900);const old=+hint?.old||0,avg=+hint?.avg||110;const u=Math.max(15,Math.round(avg*(.8+Math.random()*.45)));return {reading:DEMO_RUN?DEMO_N:old+u,confidence:+(0.86+Math.random()*.1).toFixed(2),room_label:hint?.room||null,meter_type:kind==='water'?'water':'electric',note:'Kết quả giả lập (chế độ Demo) — hãy kiểm tra lại với ảnh.',img,engine:e}}
  const j=await aiJson(METER_PROMPT(kind),[img.send]);if(!j||typeof j!=='object')throw new Error('AI không trả về kết quả');
  const rd=j.reading==null||j.reading===''?null:parseInt(String(j.reading).replace(/\D/g,''),10);
  return {reading:Number.isFinite(rd)?rd:null,confidence:Math.max(0,Math.min(1,+j.confidence||0)),room_label:j.room_label||null,meter_type:j.meter_type||'unknown',note:j.note||'',img,engine:e}}
-async function scanId(files){const imgs=[];for(const f of files.slice(0,2))imgs.push(await prepImg(f));const e=engine(true);
+async function scanId(files){const imgs=[];for(const f of files.slice(0,2))imgs.push(await prepImg(f));
+ const e=DEMO_RUN?'demo':engine(true);if(!DEMO_RUN&&e==='demo'&&!window.claude)throw new Error('Quét CCCD cần bật AI Vision (Cài đặt AI). Hoặc bạn nhập tay các ô bên dưới.');
  if(e==='demo'){await sleep(1100);const fam=['Nguyễn','Trần','Lê','Phạm','Hoàng','Võ'],mid=['Văn','Thị','Minh','Ngọc','Quốc','Thu'],gv=['An','Bảo','Chi','Dũng','Hà','Khánh','Linh','Nam'];const r=n=>Math.floor(Math.random()*n);
+  if(DEMO_RUN)return {data:{doc_type:'CCCD',full_name:'Nguyễn Văn An',id_number:'079090001234',dob:'1990-02-01',gender:'Nam',nationality:'Việt Nam',hometown:'Long An',permanent_address:'12 Lê Lợi, Q.1, TP.HCM',issue_date:'2021-03-15',expiry_date:'2030-02-01',issued_by:'Cục CS QLHC về TTXH',confidence:.95,note:'Ảnh mẫu demo — không phải giấy tờ thật.'},imgs,engine:e};
   const g=r(2)?'Nam':'Nữ',y=1985+r(18);return {data:{doc_type:'CCCD',full_name:fam[r(6)]+' '+mid[r(6)]+' '+gv[r(8)],id_number:'0'+(79+r(10))+String(r(2))+String(y).slice(2)+String(r(1e6)).padStart(6,'0'),dob:y+'-'+pad(1+r(12))+'-'+pad(1+r(28)),gender:g,nationality:'Việt Nam',hometown:'Xã Mỹ Hòa, huyện Mỹ Đức, tỉnh Long An',permanent_address:r(2)?'123 Nguyễn Văn Cừ, P.4, Q.5, TP.HCM':'Ấp Bình Thạnh, xã Bình Hòa, Châu Thành, An Giang',issue_date:'2022-0'+(1+r(8))+'-1'+r(9),expiry_date:(y+40)+'-01-01',issued_by:'Cục CS QLHC về TTXH',confidence:.9,note:'Dữ liệu giả lập (Demo) — không phải thông tin thật.'},imgs,engine:e}}
  const j=await aiJson(ID_PROMPT,imgs.map(i=>i.send));if(!j||typeof j!=='object')throw new Error('AI không trả về kết quả');return {data:j,imgs,engine:e}}
 
@@ -673,6 +758,9 @@ function invText(inv){const r=Rm(inv.roomId),p=P(inv.propId)||{},s=st.settings;l
  t+=`TỔNG CỘNG: ${fmt(inv.total)}\nHạn thanh toán: ${dLbl(inv.due||dueFor(r||{},inv.month,inv.created))}${invTransfer(inv)?`\nChuyển khoản: ${bankLine(invAcc(inv))}\nNội dung: ${qrContent(inv)}`:''}\n${s.thanks||''}`;return t}
 
 /* Hàng đợi nhắc việc tự phân nhóm */
+function repTenant(r){const a=(r?.tenants||[]).filter(t=>t&&t.name&&!/chưa ghi tên/i.test(t.name));return a[0]||null}
+function roomTitle(r){const t=repTenant(r);return (r?.name||'')+(t?': '+t.name:'')}
+function zb(rid){try{const z=ui.zst,r=Rm(rid);if(!z||!r||!z.map)return '';const k=String(r.name||'').trim().toUpperCase();if(!(k in z.map))return '';const reg=noDia(z.map[k]).toLowerCase().trim(),cur=noDia(firstTenant(r)?.name||'').toLowerCase().trim();return !reg||reg===cur?'<span class="zb" title="Đã đăng ký bot Zalo">Zalo</span>':''}catch(e){return ''}}
 function firstTenant(r){return (r?.tenants||[]).find(t=>t.phone)||(r?.tenants||[])[0]||null}
 function lastRemind(roomId,type){return st.remind.filter(h=>h.roomId===roomId&&(!type||h.type===type)).sort((a,b)=>b.ts-a.ts)[0]}
 function buildQueue(){const td=today(),A=st.settings.ai,q={due:[],overdue:[],contract:[],notice:[]};
@@ -689,15 +777,16 @@ function buildQueue(){const td=today(),A=st.settings.ai,q={due:[],overdue:[],con
 async function hmac(secret,body){try{const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);const s=await crypto.subtle.sign('HMAC',k,new TextEncoder().encode(body));return Array.from(new Uint8Array(s)).map(b=>b.toString(16).padStart(2,'0')).join('')}catch(e){return ''}}
 function payloadOf(it,content,tone){const r=Rm(it.roomId),p=P(r?.propId)||{},inv=it.invId?Iv(it.invId):null;
  return {room_id:r?.id||'',room_name:r?.name||'',property_id:p.id||'',property_name:p.name||'',tenant_name:it.tenant||'',phone:telOk(it.phone),message_type:MTYPE[it.type][1],tone,content,amount:inv?inv.total:(it.amount||0),
-  qr_data:inv&&invTransfer(inv)?vietqr(inv.total,qrContent(inv),invAcc(inv)):'',invoice_id:inv?.id||null,invoice_month:inv?.month||null,due_date:it.due||null,bank:inv&&invTransfer(inv)?{bin:bankOf(invAcc(inv).bank)[1],account:invAcc(inv).acc,holder:invAcc(inv).holder}:null,sender:{name:st.settings.ai.zaloName,phone:st.settings.ai.zaloPhone},source:'logimi',timestamp:new Date().toISOString()}}
-async function postHook(payload){const url=(sec.webhook||'').trim();if(!/^https:\/\//i.test(url)){const e=new Error('Chưa có Webhook URL hợp lệ (phải bắt đầu bằng https://). Vào Menu › Trợ lý Zalo để nhập.');e.cfg=true;throw e}
+  qr_data:inv&&invTransfer(inv)?vietqr(inv.total,qrContent(inv),invAcc(inv)):'',qr_image_url:(()=>{try{if(!inv||!invTransfer(inv))return '';const a=invAcc(inv),acc=String(a.acc||'').replace(/\s/g,'');if(!acc||!inv.total)return '';return 'https://img.vietqr.io/image/'+bankOf(a.bank)[1]+'-'+acc+'-compact2.png?amount='+inv.total+'&addInfo='+encodeURIComponent(qrContent(inv))+'&accountName='+encodeURIComponent(noDia(a.holder||'').toUpperCase())}catch(e){return ''}})(),invoice_id:inv?.id||null,invoice_month:inv?.month||null,due_date:it.due||null,bank:inv&&invTransfer(inv)?{bin:bankOf(invAcc(inv).bank)[1],account:invAcc(inv).acc,holder:invAcc(inv).holder}:null,sender:{name:st.settings.ai.zaloName,phone:st.settings.ai.zaloPhone},source:'logimi',timestamp:new Date().toISOString()}}
+async function postHook(payload,full){const url=(sec.webhook||'').trim();if(!/^https:\/\//i.test(url)){const e=new Error('Chưa có Webhook URL hợp lệ (phải bắt đầu bằng https://). Vào Menu › Trợ lý Zalo để nhập.');e.cfg=true;throw e}
+ if(typeof payload.content==='string')payload=Object.assign({},payload,{content_json:JSON.stringify(payload.content).slice(1,-1)});
  const body=JSON.stringify(payload),h={'Content-Type':'application/json','X-Logimi-Event':payload.message_type||'test'};
  if(sec.hookKey)h['Authorization']='Bearer '+sec.hookKey;if(sec.hookSecret){const sig=await hmac(sec.hookSecret,body);if(sig)h['X-Logimi-Signature']='sha256='+sig}
  const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),15000);let res;
  try{res=await fetch(url,{method:'POST',headers:h,body,signal:ctl.signal})}
  catch(e){clearTimeout(to);if(e.name==='AbortError')throw new Error('Webhook không phản hồi sau 15 giây');
   {const er=new Error(window.claude?'Bị chặn: trang artifact trong Claude không được gọi ra ngoài. Hãy tải file Logimi về và tự host (hoặc mở bằng trình duyệt) để dùng Webhook.':'Không gửi được (mạng, CORS hoặc URL sai). Với n8n/Make, bật CORS cho domain này.');er.cfg=!!window.claude;throw er}}
- clearTimeout(to);let txt='';try{txt=(await res.text()).slice(0,300)}catch(e){}
+ clearTimeout(to);let txt='';try{txt=(await res.text()).slice(0,full?20000:300)}catch(e){}
  if(!res.ok)throw new Error(`Webhook trả lỗi HTTP ${res.status}${txt?': '+txt:''}`);return {code:res.status,body:txt}}
 function logRemind(it,o){st.remind.push({id:uid(),roomId:it.roomId,invId:it.invId||null,type:it.type,tone:o.tone,channel:o.channel,status:o.status,code:o.code||null,err:o.err||null,ts:Date.now(),content:o.content});if(st.remind.length>600)st.remind=st.remind.slice(-600);save()}
 const HST={ok:['Thành công','c-g'],fail:['Thất bại','c-r'],opened:['Đã mở Zalo','c-o'],copied:['Đã sao chép','c-b'],manual:['Đã nhắc trực tiếp','c-b']};
@@ -723,7 +812,9 @@ const NAV=[['home','Tổng quan','grid'],['rooms','Nhà/Phòng','home'],['bill',
 function hdr(){const t=ui.tab,mn=$('#mnav');
  if(t==='ai')mn.innerHTML=`<button data-act="tab" data-t="${esc(ui.prevTab||'home')}" aria-label="Quay lại">${ic('left')}</button><span class="ml" style="padding-right:14px">Trợ lý AI</span>`;
  else if(['home','bill','report'].includes(t))mn.innerHTML=`<button data-act="mon" data-k="-1" aria-label="Tháng trước">${ic('left')}</button><button class="ml" data-act="pickMonth">${esc(mLbl(ui.month))}</button><button data-act="mon" data-k="1" aria-label="Tháng sau">${ic('right')}</button>`;
- else mn.innerHTML=`<button class="ml" data-act="openAI" style="padding:0 14px;gap:6px;display:flex;align-items:center">${ic('spark')} Trợ lý AI${AUTO.n?`<span class="bdg">${AUTO.n}</span>`:''}</button>`;
+ else mn.innerHTML='';
+ {let ab=document.getElementById('aib');if(!ab){ab=document.createElement('button');ab.id='aib';ab.setAttribute('data-act','openAI');ab.setAttribute('aria-label','Trợ lý AI');document.body.appendChild(ab)}
+  ab.hidden=(t==='ai');ab.innerHTML=`${ic('spark')}<b>AI</b>${AUTO.n?`<i class="aibd">${AUTO.n>9?'9+':AUTO.n}</i>`:''}`}
  const ch=$('#chips');ch.hidden=t==='menu';
  ch.innerHTML=[['all','Tất cả'],...st.props.map(p=>[p.id,p.name])].map(([id,n])=>`<button class="chip ${ui.pid===id?'on':''}" data-act="pid" data-id="${esc(id)}">${esc(n)}</button>`).join('');
  $('#bn').innerHTML=NAV.map(([k,l,i])=>`<button class="${ui.tab===k?'on':''}" data-act="tab" data-t="${k}" aria-label="${l}">${ic(i)}<span>${l}</span></button>`).join('')}
@@ -772,7 +863,7 @@ function roomCard(r){const cs=cState(r),mt=openMt(r);let sub='';
  if(r.status==='incoming'&&r.incoming)sub=`<div class="sub">Sắp vào: ${esc(r.incoming.name||'')}${r.incoming.date?' từ '+dLbl(r.incoming.date):''}</div>`;
  else if(r.status==='family')sub=`<div class="sub">Phòng gia đình · không thu tiền phòng</div>`;
  else if(r.contract&&occ(r))sub=`<div class="sub" style="color:var(${cs?.k==='exp'?'--r':cs?.k==='soon'?'--s-leave':'--b'});font-weight:600">HĐ đến ${dLbl(r.contract.end)}${cs?.k==='exp'?' · đã hết hạn':''}</div>`;
- return `<div class="rc" role="button" tabindex="0" data-act="room" data-id="${r.id}"><span class="ri">${ic('home')}</span><div style="flex:1"><div class="nm">${esc(r.name)} ${ui.pid==='all'?`<span class="xs mut b6">· ${esc(pName(r.propId))}</span>`:''}</div>
+ return `<div class="rc" role="button" tabindex="0" data-act="room" data-id="${r.id}"><span class="ri">${ic('home')}</span><div style="flex:1"><div class="nm">${esc(roomTitle(r))}${zb(r.id)} ${ui.pid==='all'?`<span class="xs mut b6">· ${esc(pName(r.propId))}</span>`:''}</div>
  ${r.status!=='family'?`<div class="pr">${fmt(r.price)}</div>`:''}${sub}${r.note?`<div class="sub">(${esc(r.note)})</div>`:''}${mt.length?`<div class="mt">Bảo trì (${esc(mt.map(x=>x.desc).join(', '))})</div>`:''}
  ${occ(r)&&r.tenants.length?`<div class="sub">${ic('user','ic')} ${r.tenants.length} người${r.vehicles.length?` · ${r.vehicles.length} xe`:''}</div>`:''}</div>
  <div class="side"><div class="row" style="gap:6px">${mt.length?`<span class="wr">${ic('wrench')}</span>`:''}${pill(r.status)}</div><button class="kb" data-act="roomMenu" data-id="${r.id}" aria-label="Tác vụ phòng ${esc(r.name)}">${ic('dots')}</button></div></div>`}
@@ -795,14 +886,14 @@ function vRooms(){const f=ui.rf||'all',rs=roomsF(),cnt=k=>k==='all'?rs.length:k=
 function invRow(i,showM){const r=Rm(i.roomId),t=firstTenant(r),late=i.status==='unpaid'&&days(today(),i.due||dueFor(r||{},i.month,i.created))<0;
  const pl=i.status==='paid'?`<span class="pill c-g">${i.method==='cash'?'Tiền mặt':'Chuyển khoản'}</span>`:i.status==='family'?`<span class="pill c-fam">Phòng gia đình</span>`:`<span class="pill c-r">${late?'Quá hạn':'Chưa thanh toán'}</span>`;
  const col=i.status==='paid'||i.status==='family'?'--g':'--r';
- return `<div class="rc ivr" role="button" tabindex="0" data-act="inv" data-id="${i.id}"><span class="ri" style="color:var(${col});background:color-mix(in srgb,var(${col}) 12%,transparent)">${ic('bill')}</span><div style="flex:1"><div class="nm">${esc(r?.name||'?')}${showM?` <span class="xs mut">${esc(mShort(i.month))}</span>`:''}</div><div class="sub">${esc(t?given(t.name):'')}${ui.pid==='all'?' · '+esc(pName(i.propId)):''}${i.meterPhoto?' · '+ic('cam','ic'):''}</div></div>
+ return `<div class="rc ivr" role="button" tabindex="0" data-act="inv" data-id="${i.id}"><span class="ri" style="color:var(${col});background:color-mix(in srgb,var(${col}) 12%,transparent)">${ic('bill')}</span><div style="flex:1"><div class="nm">${esc(r?.name||'?')}${zb(i.roomId)}${showM?` <span class="xs mut">${esc(mShort(i.month))}</span>`:''}</div><div class="sub">${esc(t?given(t.name):'')}${ui.pid==='all'?' · '+esc(pName(i.propId)):''}${i.meterPhoto?' · '+ic('cam','ic'):''}</div></div>
  <div class="side"><div class="row" style="gap:8px"><span class="xs mut">${ic('user','ic')} ${i.people}</span><span class="amt" style="color:var(${col})">${fmt(i.total)}</span></div>${pl}</div></div>`}
 function vBill(){const m=ui.month,s=mstat(m),f=ui.bf||'all',inv=s.inv,unp=unpaidUpTo(m),paid=inv.filter(i=>i.status==='paid'||i.status==='family'),S=st.settings,da=defAcc(ui.pid!=='all'?ui.pid:undefined);
  const cur=inv.filter(i=>i.status!=='family');
  let h=`<div class="seg hs">${[['all','Hóa đơn',inv.length],['todo','Chưa lập',s.todo.length],['unpaid','Chưa thu',unp.length],['paid','Đã thu',paid.length]].map(([k,l,n])=>`<button class="${f===k?'on':''}" data-act="bf" data-v="${k}">${l}${k==='all'?'':' '+n}</button>`).join('')}</div>
  <div class="row" style="margin:10px 0;flex-wrap:wrap;gap:8px"><button class="bankc" data-act="bankForm">${ic('qr')} ${esc(bankOf(da.bank)[0])} · ${esc(da.acc)}${accs().length>1?' +'+(accs().length-1):''} ${ic('edit','ic')}</button><button class="bankc" data-act="bulkScan" style="margin-left:auto">${ic('cam')} Quét hàng loạt</button></div>`;
  if((f==='all'||f==='todo')){h+=`<h2 class="sec">Chưa lập hóa đơn · ${s.todo.length} phòng ${s.todo.length?`<button class="btn sm pri r" data-act="bulkScan" style="margin-left:auto">${ic('cam')} Quét đồng hồ</button>`:''}</h2>`;
-  h+=s.todo.length?s.todo.map(r=>{const t=firstTenant(r);return `<div class="rc" role="button" tabindex="0" data-act="invForm" data-id="${r.id}"><span class="ri" style="color:var(--s-mt)">${ic('bill')}</span><div style="flex:1"><div class="nm">${esc(r.name)}</div><div class="sub">${esc(t?given(t.name):r.status==='family'?'Phòng gia đình':'')}${ui.pid==='all'?' · '+esc(pName(r.propId)):''}</div></div><div class="side"><div class="row" style="gap:8px"><span class="xs mut">${ic('user','ic')} ${r.tenants.length}</span><span class="amt g">${fmt(estimate(r))}</span></div><span class="pill c-mt">Chưa lập</span></div></div>`}).join(''):`<div class="card empty">Tất cả phòng đã có hóa đơn ${esc(mShort(m))}.</div>`}
+  h+=s.todo.length?s.todo.map(r=>{const t=firstTenant(r);return `<div class="rc" role="button" tabindex="0" data-act="invForm" data-id="${r.id}"><span class="ri" style="color:var(--s-mt)">${ic('bill')}</span><div style="flex:1"><div class="nm">${esc(r.name)}${zb(r.id)}</div><div class="sub">${esc(t?given(t.name):r.status==='family'?'Phòng gia đình':'')}${ui.pid==='all'?' · '+esc(pName(r.propId)):''}</div></div><div class="side"><div class="row" style="gap:8px"><span class="xs mut">${ic('user','ic')} ${r.tenants.length}</span><span class="amt g">${fmt(estimate(r))}</span></div><span class="pill c-mt">Chưa lập</span></div></div>`}).join(''):`<div class="card empty">Tất cả phòng đã có hóa đơn ${esc(mShort(m))}.</div>`}
  if(f==='all'){h+=`<h2 class="sec">Đã thu ${fmt(s.paid)} / ${fmt(s.billed)}</h2>`;const sorted=[...inv].sort((a,b)=>({unpaid:0,paid:1,family:2}[a.status]-{unpaid:0,paid:1,family:2}[b.status])||byRoom(Rm(a.roomId)||{},Rm(b.roomId)||{}));h+=sorted.length?sorted.map(i=>invRow(i)).join(''):`<div class="card empty">Chưa có hóa đơn nào trong ${esc(mLbl(m).toLowerCase())}.</div>`}
  if(f==='unpaid'){h+=`<h2 class="sec">Chưa thu · ${fmt(sum(unp,i=>i.total))} <span class="r">gồm cả tháng trước</span></h2>`+(unp.length?unp.map(i=>invRow(i,true)).join('')+`<button class="btn pri w" data-act="openAI" style="margin-top:8px">${ic('spark')} Nhắc tất cả qua Trợ lý AI</button>`:`<div class="card empty">Không còn hóa đơn nợ.</div>`)}
  if(f==='paid'){h+=`<h2 class="sec">Đã thu · ${fmt(s.paid)}</h2>`+(paid.length?paid.map(i=>invRow(i)).join(''):`<div class="card empty">Chưa thu hóa đơn nào.</div>`)}
@@ -933,7 +1024,7 @@ function roomDetail(id){const r=Rm(id);if(!r)return '<div class="empty">Phòng �
  ${invs.length?`<b style="display:block;margin-top:14px">Hóa đơn gần đây</b><div class="list">${invs.map(i=>`<div class="it" role="button" tabindex="0" data-act="inv" data-id="${i.id}"><div style="flex:1"><div class="t">${mLbl(i.month)}</div><div class="s">${i.status==='paid'?'Đã thanh toán':i.status==='family'?'Phòng gia đình':'Chưa thanh toán'}</div></div><b class="nw ${i.status==='unpaid'?'rd':'g'}">${fmt(i.total)}</b></div>`).join('')}</div>`:''}
  ${hist.length?`<b style="display:block;margin-top:14px">Lịch sử nhắc</b>${hist.map(h=>`<div class="hist"><div style="flex:1"><div class="b6">${esc(MTYPE[h.type]?.[0]||h.type)}</div><div class="xs mut">${tsLbl(h.ts)} · ${h.channel==='webhook'?'Webhook':'Zalo'}${h.err?' · '+esc(h.err):''}</div></div><span class="pill ${HST[h.status]?.[1]||''}">${HST[h.status]?.[0]||''}</span></div>`).join('')}`:''}
  <button class="btn dan w" data-act="delRoom" data-id="${r.id}" style="margin-top:18px">${ic('trash')} Xóa phòng</button>`}
-const roomSheet=id=>openSheet(()=>roomDetail(id),()=>'Phòng '+(Rm(id)?.name||''));
+const roomSheet=id=>openSheet(()=>roomDetail(id),()=>roomTitle(Rm(id)||{}));
 function roomForm(id){const r=id?Rm(id):null,pid=r?.propId||(ui.pid!=='all'?ui.pid:st.props[0]?.id);if(!st.props.length){toast('Hãy thêm cơ sở trước');return propForm()}
  openSheet(()=>{const p=P(pid)||st.props[0];return `<form data-f="saveRoom" data-id="${id||''}">${F('Cơ sở',SEL('propId',propOpts(),pid,{id:'rfProp'}))}<div class="g2">${F('Tên phòng',I('name',r?.name,{req:1,ph:'VD: L1, P101'}))}${F('Tầng',SEL('floor',[['','Chưa xếp tầng'],...(p.floors||[]).map(f=>[f,f])],r?.floor??''))}</div>
  <div class="g2">${F('Giá thuê / tháng',I('price',r?.price??'',{mode:'numeric',ph:'3600000'}))}${F('Trạng thái',SEL('status',Object.entries(STAT).map(([k,v])=>[k,v[0]]),r?.status||'vacant'))}</div>
@@ -945,7 +1036,7 @@ function statusForm(id){const r=Rm(id);openSheet(()=>`<form data-f="saveStatus" 
  <p class="xs mut">Thông tin “khách sắp vào” chỉ dùng khi chọn Sắp vào.</p><button class="btn pri w">${ic('check')} Cập nhật</button></form>`,'Trạng thái phòng '+r.name)}
 function tenantFormHtml(r,t){t=t||{photos:[],nation:'Việt Nam',from:r.contract?.start||today()};
  return `<form data-f="saveTenant" data-id="${r.id}" data-t="${t.id||''}"><div class="note">${ic('id','ic')} Quét ảnh CCCD / Căn cước / VNeID để tự điền. Bộ máy: <b>${ENG[engine(true)]}</b>.</div>
- <div class="btns" style="margin-bottom:10px"><button type="button" class="btn dark" data-act="scanId">${ic('cam')} Quét CCCD / VNeID</button></div><div id="idStat"></div>
+ <div class="btns" style="margin-bottom:10px"><button type="button" class="btn dark" data-act="scanId">${ic('cam')} Quét CCCD / VNeID</button>${t.id?'':`<button type="button" class="btn ol" data-act="demoId">${ic('spark')} Demo quét &amp; lưu</button>`}</div><div id="idStat"></div>
  <div class="thumbs" id="idThumbs">${(t.photos||[]).map(p=>`<img data-ph="${esc(p)}" alt="Ảnh giấy tờ" data-act="viewPh" data-id="${esc(p)}">`).join('')}</div><input type="hidden" name="photos" value="${esc(JSON.stringify(t.photos||[]))}">
  ${F('Họ tên',I('name',t.name,{req:1}))}<div class="g2">${F('Số điện thoại',I('phone',t.phone,{type:'tel',mode:'tel'}))}${F('Biển số xe',I('plate',t.plate))}</div>
  <div class="g2">${F('Số CCCD',I('idNo',t.idNo,{mode:'numeric'}))}${F('Giới tính',SEL('gender',[['',''],['Nam','Nam'],['Nữ','Nữ']],t.gender))}</div>
@@ -1000,7 +1091,7 @@ function invInputs(r,m,inv){const s=st.settings;return inv?{elecOld:inv.elecOld,
 function invForm(rid,invId){const r=Rm(rid),inv=invId?Iv(invId):null,m=inv?.month||ui.month,ex=invFor(r,m);if(!inv&&ex)return invView(ex.id);const d=invInputs(r,m,inv),s=st.settings,wm=s.waterMode==='meter';
  openSheet(()=>`<form data-f="saveInv" data-id="${rid}" data-inv="${invId||''}" data-m="${m}" id="invF"><div class="note"><b>${esc(pName(r.propId))} · Phòng ${esc(r.name)}</b> · ${mLbl(m)}<br>${r.status==='family'?'Phòng gia đình: chỉ tính điện':esc(r.tenants.map(t=>t.name).join(', ')||'Chưa có người thuê')}</div>
  <div class="lbl b6" style="margin:12px 0 6px">${ic('bolt','ic')} Chỉ số điện</div><div class="g2">${F('Số cũ',I('elecOld',d.elecOld,{mode:'numeric'}))}<label class="fld"><span>Số mới</span><div class="inw">${I('elecNew',d.elecNew,{mode:'numeric',req:1,ph:'Nhập hoặc quét'})}<button type="button" class="cam" data-act="scanMeter" data-k="elec" aria-label="Chụp hoặc tải ảnh đồng hồ điện">${ic('cam')}</button></div></label></div>
- <div id="elecStat"></div><input type="hidden" name="meterPhoto" value="${esc(d.meterPhoto||'')}"><input type="hidden" name="scan" value="">
+ <div class="btns" style="margin:6px 0"><button type="button" class="btn sm ol" data-act="demoMeter">${ic('spark')} Demo quét công tơ điện tử</button></div><div id="elecStat"></div><input type="hidden" name="meterPhoto" value="${esc(d.meterPhoto||'')}"><input type="hidden" name="scan" value="">
  ${wm&&r.status!=='family'?`<div class="lbl b6" style="margin:12px 0 6px">${ic('drop','ic')} Chỉ số nước</div><div class="g2">${F('Số cũ',I('waterOld',d.waterOld,{mode:'numeric'}))}<label class="fld"><span>Số mới</span><div class="inw">${I('waterNew',d.waterNew,{mode:'numeric',req:1})}<button type="button" class="cam" data-act="scanMeter" data-k="water" aria-label="Chụp ảnh đồng hồ nước">${ic('cam')}</button></div></label></div><div id="waterStat"></div><input type="hidden" name="waterPhoto" value="${esc(d.waterPhoto||'')}">`:''}
  ${r.status!=='family'?`<div class="g2">${F('Số người',I('people',d.people,{type:'number',min:0}))}${F('Số xe',I('vehicles',d.vehicles,{type:'number',min:0}))}</div>`:''}
  <div class="fld"><span class="lbl b6">Khoản khác (số âm = giảm trừ)</span>${rowsTpl('ex',d.extras,['Tên khoản','Số tiền'])}</div>
@@ -1056,16 +1147,16 @@ function sendItem(it,content,tone){tone=tone||ui.tone||st.settings.ai.tone;conte
  if(st.settings.ai.mode==='B'){toast('Đang gửi tới Webhook…');autoSend(it,content,tone).then(()=>{render();if(SH.length)refreshSheet()})}else zaloSheet(it,content,tone)}
 function previewSheet(it){let tone=ui.tone||st.settings.ai.tone;window.__PIT=it;
  openSheet(()=>`<div class="sm"><b>${esc(Rm(it.roomId)?.name)} · ${esc(it.tenant)}</b> <span class="mut">${esc(it.phone||'chưa có SĐT')}</span><br><span style="color:var(${MTYPE[it.type][2]})" class="b6">${esc(MTYPE[it.type][0])}</span></div>
- <div class="opts" style="margin:12px 0">${Object.entries(TONES).map(([k,l])=>`<label><input type="radio" name="ptone" value="${k}" ${k===tone?'checked':''} data-act="ptone"><span>${l}</span></label>`).join('')}</div>
+ ${(st.settings.ai.customTpl||[]).length?F('Chèn mẫu của bạn',`<select class="in" data-chg="pTpl"><option value="">— chọn —</option>${st.settings.ai.customTpl.map(c=>`<option value="${esc(c.id)}">★ ${esc(c.name)}</option>`).join('')}</select>`):''}
  <textarea class="in" id="pTxt" style="min-height:200px">${esc(compose(it,tone))}</textarea><div id="pStat"></div>
  <div class="btns" style="margin-top:8px"><button class="btn" data-act="aiRewrite">${ic('spark')} Viết lại bằng AI</button><button class="btn pri" data-act="pSend">${st.settings.ai.mode==='B'?ic('send')+' Gửi tự động':ic('chat')+' Gửi Zalo'}</button></div>
  <p class="xs mut">AI: ${ENG[engine(false)]}. Payload webhook gồm room_id, tenant_name, phone, message_type, content, amount, qr_data, timestamp.</p>`,'Xem & sửa tin nhắn')}
 let BULK=null;
 function bulkStart_old(items,tone){items=items.filter(Boolean);if(!items.length)return toast('Không có mục nào');tone=tone||ui.tone||st.settings.ai.tone;BULK={items,i:0,tone,res:{}};
  if(st.settings.ai.mode==='B')openSheet(bulkB,'Gửi hàng loạt · Webhook');else openSheet(bulkA,'Gửi lần lượt · Zalo')}
-function bulkB(){const b=BULK;return `<p class="sm mut">${b.items.length} tin sẽ được gửi lần lượt tới Webhook với tông giọng <b>${TONES[b.tone]}</b>.</p>${b.items.map((it,k)=>{const r=b.res[k];return `<div class="hist"><div style="flex:1"><div class="b6">${esc(Rm(it.roomId)?.name)} · ${esc(it.tenant)}</div><div class="xs mut">${esc(it.reason||it.text||'')}${r?.err?' · '+esc(r.err):''}</div></div>${r?r.run?'<span class="spin"></span>':`<span class="pill ${r.ok?'c-g':'c-r'}">${r.ok?'Thành công':'Thất bại'}</span>`:'<span class="pill">Chờ</span>'}</div>`}).join('')}
- <button class="btn pri w" style="margin-top:12px" data-act="bulkRun" ${b.running||b.fin?'disabled':''}>${b.fin?'Đã xong':b.running?'Đang gửi…':ic('send')+' Bắt đầu gửi '+b.items.length+' tin'}</button>`}
-async function bulkRun(){const b=BULK;if(!b||b.running)return;b.running=true;refreshSheet();for(let k=0;k<b.items.length;k++){if(BULK!==b)return;b.res[k]={run:1};refreshSheet();const it=b.items[k];const r=await autoSend(it,compose(it,b.tone),b.tone,true);b.res[k]=r;refreshSheet();await sleep(350)}
+function bulkB(){const b=BULK;return `<p class="sm mut">${b.items.length} tin sẽ được gửi lần lượt tới Webhook với tông giọng <b>${TONES[b.tone]}</b>.</p>${b.items.map((it,k)=>{const r=b.res[k];return `<div class="hist"><div style="flex:1"><div class="b6">${esc(Rm(it.roomId)?.name)} · ${esc(it.tenant)}${zb(it.roomId)}</div><div class="xs mut">${esc(it.reason||it.text||'')}${r?.err?' · '+esc(r.err):''}</div></div>${r&&r.run?'<span class="spin"></span>':r&&r.ok?'<span class="pill c-g">Thành công</span>':`<button class="btn sm pri nw" data-act="bulkOne" data-k="${k}" ${b.running||b.one?'disabled':''}>${r?'Gửi lại':ic('send')+' Gửi'}</button>`}</div>`}).join('')}
+ <button class="btn pri w" style="margin-top:12px" data-act="bulkRun" ${b.running||b.one||b.fin?'disabled':''}>${b.fin?'Đã xong':b.running?'Đang gửi…':ic('send')+' Gửi tất cả '+b.items.filter((x,k)=>!(b.res[k]&&b.res[k].ok)).length+' tin còn lại'}</button>`}
+async function bulkRun(){const b=BULK;if(!b||b.running)return;b.running=true;refreshSheet();for(let k=0;k<b.items.length;k++){if(BULK!==b)return;if(b.res[k]&&b.res[k].ok)continue;b.res[k]={run:1};refreshSheet();const it=b.items[k];const r=await autoSend(it,compose(it,b.tone),b.tone,true);b.res[k]=r;refreshSheet();await sleep(350)}
  b.running=false;b.fin=true;const ok=Object.values(b.res).filter(x=>x.ok).length;toast(`Hoàn tất: ${ok}/${b.items.length} thành công`);refreshSheet();render()}
 function bulkA(){const b=BULK,it=b.items[b.i];const gd=b.guided?'<div class="note w" style="margin-bottom:10px">Webhook chưa dùng được (chưa nhập URL hoặc đang mở trong khung Claude) nên Logimi chuyển sang <b>gửi lần lượt qua Zalo</b> — mỗi khách 1 chạm.</div>':'';if(!it)return `<div class="note ok">Đã đi hết ${b.items.length} khách.</div><button class="btn pri w" data-act="closeSheet">Xong</button>`;const ph=telOk(it.phone),inv=it.invId?Iv(it.invId):null;window.__ZIT={it,tone:b.tone};
  return `${gd}<div class="row"><b class="f">${b.i+1}/${b.items.length} · ${esc(Rm(it.roomId)?.name)} · ${esc(it.tenant)}</b></div><div class="prog" style="margin:8px 0 12px"><i style="width:${b.i/b.items.length*100}%;background:var(--o)"></i></div>
@@ -1150,15 +1241,15 @@ function zaloForm(){const A=st.settings.ai;openSheet(()=>`<form data-f="saveZalo
  ${F('Webhook URL',I('webhook',sec.webhook||'',{type:'url',ph:'https://n8n.your-domain.com/webhook/logimi'}))}<div class="g2">${F('API Key (gửi ở Authorization: Bearer)',I('hookKey',sec.hookKey||'',{type:'password'}))}${F('Secret ký HMAC-SHA256',I('hookSecret',sec.hookSecret||'',{type:'password'}))}</div>
  <div class="g2">${F('Nhắc trước hạn (ngày)',I('upDays',A.upDays,{type:'number',min:0}))}${F('Cảnh báo HĐ trước (ngày)',I('contractDays',A.contractDays,{type:'number',min:1}))}</div>${F('Tông giọng mặc định',SEL('tone',Object.entries(TONES),A.tone))}
  ${window.claude?'<div class="note w">Đang mở trong trình xem Claude: trang bị chặn gọi ra ngoài nên Webhook sẽ báo lỗi. Tải file HTML về và mở bằng trình duyệt / tự host để dùng chế độ B.</div>':''}
- <div class="btns"><button type="button" class="btn" data-act="hookTest">${ic('send')} Gửi thử</button><button type="button" class="btn" data-act="hookRooms">${ic('send')} Đồng bộ danh sách phòng</button><button class="btn pri">${ic('check')} Lưu</button></div><div id="hookRes"></div>
- <details style="margin-top:12px"><summary class="sm b6" style="cursor:pointer">Mẫu payload JSON</summary><pre class="xs" style="white-space:pre-wrap;background:var(--soft);padding:10px;border-radius:10px">${esc(JSON.stringify({room_id:'r…',room_name:'L1',property_id:'hm',property_name:'Nhà trọ Hoa Mai',tenant_name:'Trần Tuấn Phát',phone:'0912555840',message_type:'payment_overdue',tone:'pro',content:'Kính gửi anh/chị…',amount:4540000,qr_data:'000201010212…6304ABCD',invoice_id:'i…',invoice_month:'2026-12',due_date:'2026-12-05',timestamp:'2026-12-09T01:30:00.000Z'},null,2))}</pre><p class="xs mut">Header: Content-Type: application/json, X-Logimi-Event, Authorization: Bearer &lt;API Key&gt;, X-Logimi-Signature: sha256=&lt;HMAC của body&gt;.</p></details></form>`,'Trợ lý Zalo')}
+ <div class="btns"><button type="button" class="btn" data-act="hookTest">${ic('send')} Gửi thử</button><button type="button" class="btn" data-act="hookRooms">${ic('send')} Đồng bộ phòng</button><button type="button" class="btn" data-act="zaloStatus">${ic('chat')} Ai đã đăng ký bot?</button><button class="btn pri">${ic('check')} Lưu</button></div><div id="hookRes"></div>
+ <details style="margin-top:12px"><summary class="sm b6" style="cursor:pointer">Mẫu payload JSON (content_json: bản đã thoát ký tự, dùng khi chèn vào body JSON)</summary><pre class="xs" style="white-space:pre-wrap;background:var(--soft);padding:10px;border-radius:10px">${esc(JSON.stringify({room_id:'r…',room_name:'L1',property_id:'hm',property_name:'Nhà trọ Hoa Mai',tenant_name:'Trần Tuấn Phát',phone:'0912555840',message_type:'payment_overdue',tone:'pro',content:'Kính gửi anh/chị…',amount:4540000,qr_data:'000201010212…6304ABCD',invoice_id:'i…',invoice_month:'2026-12',due_date:'2026-12-05',timestamp:'2026-12-09T01:30:00.000Z'},null,2))}</pre><p class="xs mut">Header: Content-Type: application/json, X-Logimi-Event, Authorization: Bearer &lt;API Key&gt;, X-Logimi-Signature: sha256=&lt;HMAC của body&gt;.</p></details></form>`,'Trợ lý Zalo')}
 function aiForm(){openSheet(()=>`<form data-f="saveAi"><div class="lbl b6">Bộ máy AI Vision</div>${OPTS('engine',[['auto','Tự động'],['claude','Claude trong ứng dụng'],['api','Claude API (key riêng)'],['demo','Demo giả lập']],sec.engine||'auto')}
  <div class="note" style="margin-top:10px">Đang dùng: <b>${ENG[engine(true)]}</b>.<br>• <b>Claude trong ứng dụng</b>: chạy khi mở Logimi trong Claude, không cần key, dùng hạn mức tài khoản Claude của người xem${SAMPLE?(SAMPLE_IMG?' — sẵn sàng.':' — trình xem này không gửi ảnh được.'):' — không khả dụng ở đây.'}<br>• <b>Claude API</b>: gọi thẳng api.anthropic.com bằng key riêng; chỉ chạy khi tự host file HTML (trình xem Claude chặn kết nối ngoài).<br>• <b>Demo</b>: kết quả giả lập để thử quy trình.</div>
- ${F('Anthropic API Key',I('apiKey',sec.apiKey||'',{type:'password',ph:'sk-ant-…',extra:'autocomplete="off"'}))}${F('Model',I('model',sec.model||'claude-sonnet-5-5'))}
+ <label class="chk" style="margin-top:10px"><input type="checkbox" name="camAI" ${sec.camAI?'checked':''}> Công tơ: dùng AI khi OCR miễn phí không chắc (tốn token)</label><div class="xs mut">Công tơ mặc định đọc miễn phí bằng OCR trên máy. Quét CCCD cần AI Vision.</div>${F('Anthropic API Key',I('apiKey',sec.apiKey||'',{type:'password',ph:'sk-ant-…',extra:'autocomplete="off"'}))}${F('Model',I('model',sec.model||'claude-sonnet-5-5'))}
  <p class="xs mut">Key chỉ lưu trong localStorage của trình duyệt này, không nằm trong tệp sao lưu. Đừng nhập key trên máy dùng chung.</p>
  <div class="btns"><button type="button" class="btn" data-act="aiTest">${ic('spark')} Kiểm tra kết nối</button><button class="btn pri">${ic('check')} Lưu</button></div><div id="aiRes"></div>${sec.apiKey?`<button type="button" class="btn dan w" style="margin-top:8px" data-act="clearKey">Xóa API Key</button>`:''}</form>`,'AI Vision · Claude')}
 function noticeForm_old(){const pid=ui.pid!=='all'?ui.pid:st.props[0]?.id;openSheet(()=>`<form data-f="saveNotice">${F('Gửi tới cơ sở',SEL('propId',[['all','Tất cả cơ sở'],...propOpts()],pid))}${F('Nội dung thông báo',`<textarea class="in" name="text" required placeholder="Ngày 15/12 sẽ cắt nước từ 8h–11h để vệ sinh bồn chứa.">Ngày ${dLbl(addD(today(),3))} sẽ phun thuốc diệt muỗi khu trọ từ 8h đến 10h, mọi người vui lòng đóng cửa sổ và cất đồ ăn.</textarea>`)}
- ${F('Tông giọng',OPTS('tone',Object.entries(TONES),ui.tone||st.settings.ai.tone))}<p class="xs mut">Gửi cho mọi phòng đang có người thuê. Chế độ hiện tại: ${st.settings.ai.mode==='B'?'Webhook hàng loạt':'mở Zalo lần lượt'}.</p><button class="btn pri w">${ic('send')} Soạn & gửi</button></form>`,'Thông báo dịch vụ / bảo trì chung')}
+ <p class="xs mut">Gửi cho mọi phòng đang có người thuê. Chế độ hiện tại: ${st.settings.ai.mode==='B'?'Webhook hàng loạt':'mở Zalo lần lượt'}.</p><button class="btn pri w">${ic('send')} Soạn & gửi</button></form>`,'Thông báo dịch vụ / bảo trì chung')}
 function pickMonth(){let y=+ui.month.slice(0,4);window.__PY=y;openSheet(()=>{const y=window.__PY;return `<div class="row" style="justify-content:center;gap:16px;margin-bottom:12px"><button class="ib" data-act="py" data-k="-1">${ic('left')}</button><b style="font-size:20px">${y}</b><button class="ib" data-act="py" data-k="1">${ic('right')}</button></div><div class="g3">${Array.from({length:12},(_,i)=>{const m=y+'-'+pad(i+1);return `<button class="btn ${m===ui.month?'pri':''}" data-act="goMonth" data-id="${m}">Tháng ${i+1}</button>`}).join('')}</div><button class="btn ol w" style="margin-top:12px" data-act="goMonth" data-id="${today().slice(0,7)}">Tháng hiện tại</button>`},'Chọn tháng')}
 function jsonExport(){openSheet(()=>`<p class="sm">Tệp sao lưu gồm toàn bộ cơ sở, phòng, khách, hợp đồng, hóa đơn, chi phí, nhắc việc và lịch sử nhắc. Không gồm API key, webhook.</p><label class="chk"><input type="checkbox" id="incPh" checked> Kèm ảnh (CCCD, công tơ) — tệp lớn hơn</label><button class="btn pri w" data-act="doExport">${ic('down')} Xuất tệp JSON</button><button class="btn w" style="margin-top:8px" data-act="copyJson">${ic('copy')} Sao chép JSON</button>`,'Xuất sao lưu')}
 function jsonImport(){openSheet(()=>`<p class="sm">Chọn tệp .json đã xuất từ Logimi hoặc dán nội dung. Dữ liệu hiện tại sẽ bị <b>thay thế</b>.</p><input type="file" id="jsonFile" accept=".json,application/json" class="in" style="padding:10px"><div style="height:10px"></div><textarea class="in" id="jsonTxt" placeholder='{"app":"logimi",...}' style="min-height:140px"></textarea><div id="impRes"></div><button class="btn pri w" style="margin-top:10px" data-act="doImport">${ic('up')} Nhập dữ liệu</button>`,'Nhập sao lưu',c=>{c.querySelector('#jsonFile').onchange=async e=>{const f=e.target.files[0];if(f)c.querySelector('#jsonTxt').value=await f.text()}})}
@@ -1206,11 +1297,11 @@ const FORMS={
  saveProp3(d,f){const p=P(f.dataset.id);if(!p)return;['elecPrice','waterPrice','svcPrice'].forEach(k=>{p[k]=d[k]===''?'':money(d[k])});done('Đã lưu đơn giá · '+p.name)},
  saveAccSet(d){const s=st.settings;s.transferDefault=!!d.transferDefault;s.thanks=d.thanks;SH.pop();done('Đã lưu tùy chọn')},
  savePrices(d){const s=st.settings;Object.assign(s,{elecMode:d.elecMode,elec:money(d.elec),tiers:d.tiers.replace(/\s/g,''),spike:Math.max(100,+d.spike||150),waterMode:d.waterMode,water:money(d.water),waterM3:money(d.waterM3),freeVeh:Math.max(0,+d.freeVeh||0),veh:money(d.veh),svc:money(d.svc),dueDay:Math.min(28,Math.max(1,+d.dueDay||5))});SH.pop();done('Đã lưu đơn giá')},
- saveZalo(d){const A=st.settings.ai;Object.assign(A,{zaloName:d.zaloName.trim(),zaloPhone:d.zaloPhone.trim(),mode:d.mode,upDays:+d.upDays||0,contractDays:+d.contractDays||30,tone:d.tone});ui.tone=d.tone;
+ saveZalo(d){const A=st.settings.ai;Object.assign(A,{pTpl:e=>{const c=(st.settings.ai.customTpl||[]).find(x=>x.id===e.value);if(c&&window.__PIT)$('#pTxt').value=fillTpl(c.text,window.__PIT)},zaloName:d.zaloName.trim(),zaloPhone:d.zaloPhone.trim(),mode:d.mode,upDays:+d.upDays||0,contractDays:+d.contractDays||30,tone:d.tone});ui.tone=d.tone;
   sec.webhook=d.webhook.trim();sec.hookKey=d.hookKey;sec.hookSecret=d.hookSecret;if(sec.webhook&&!/^https:\/\//i.test(sec.webhook))toast('Webhook nên bắt đầu bằng https://');saveSec();saveUi();SH.pop();done('Đã lưu cấu hình trợ lý')},
- saveAi(d){sec.engine=d.engine;sec.apiKey=d.apiKey.trim();sec.model=d.model.trim()||'claude-sonnet-5-5';if(sec.apiKey&&!/^sk-ant-/.test(sec.apiKey))toast('Lưu ý: API key Anthropic thường bắt đầu bằng sk-ant-');saveSec();SH.pop();done('Đã lưu AI Vision')},
+ saveAi(d){sec.camAI=!!d.camAI;sec.engine=d.engine;sec.apiKey=d.apiKey.trim();sec.model=d.model.trim()||'claude-sonnet-5-5';if(sec.apiKey&&!/^sk-ant-/.test(sec.apiKey))toast('Lưu ý: API key Anthropic thường bắt đầu bằng sk-ant-');saveSec();SH.pop();done('Đã lưu AI Vision')},
  saveNotice(d){const items=[];st.rooms.filter(r=>(d.propId==='all'||r.propId===d.propId)&&['rented','leaving'].includes(r.status)).sort(byRoom).forEach(r=>{const t=firstTenant(r);if(t)items.push({key:'nt:'+r.id+':'+Date.now(),type:'notice',roomId:r.id,tenant:t.name,phone:t.phone,text:d.text.trim(),reason:'Thông báo chung'})});
-  ui.tone=d.tone;saveUi();SH.pop();items.forEach(it=>QCACHE[it.key]=it);bulkStart(items,d.tone)}
+  SH.pop();items.forEach(it=>QCACHE[it.key]=it);bulkStart(items,'auto')}
 };
 
 /* ---------- Hành động ---------- */
@@ -1230,7 +1321,7 @@ const A={
  rmRow:e=>{const f=e.closest('form');e.closest('.rw').remove();f&&f.dispatchEvent(new Event('input'))},
  roomMenu:e=>{const r=Rm(e.dataset.id);openSheet(()=>`<div class="list">${[['roomSheet','home','Xem chi tiết'],['statusForm','list','Đổi trạng thái'],['roomForm','edit','Sửa phòng'],['invForm','bill','Lập hóa đơn '+mShort(ui.month)],['maintForm','wrench','Ghi nhận bảo trì'],['tenantForm','user','Thêm người thuê'],['contractForm','doc',r.contract?'Sửa hợp đồng':'Tạo hợp đồng']].map(([a,i,l])=>`<button class="it" data-act="${a}" data-id="${r.id}"><span class="ti">${ic(i)}</span><span class="t" style="flex:1">${l}</span><span class="chev">${ic('right')}</span></button>`).join('')}</div>`,'Phòng '+r.name)},
  roomSheet:e=>{SH=[];roomSheet(e.dataset.id)},roomForm:e=>roomForm(e.dataset.id),statusForm:e=>statusForm(e.dataset.id),
- tenantForm:e=>tenantForm(e.dataset.id,e.dataset.t),tenantScan:e=>tenantForm(e.dataset.id,null,true),scanId:e=>doScanId(e),
+ tenantForm:e=>tenantForm(e.dataset.id,e.dataset.t),tenantScan:e=>tenantForm(e.dataset.id,null,true),scanId:e=>doScanId(e),demoId:async e=>{DEMO_RUN=true;const f=e.closest('form');try{await doScanId(e);if(f.elements.name.value){if(!f.elements.phone.value)f.elements.phone.value='09'+String(Math.floor(Math.random()*1e8)).padStart(8,'0');f.requestSubmit()}}finally{DEMO_RUN=false}},demoMeter:async e=>{const fm=e.closest('form'),r=Rm(fm.dataset.id);DEMO_N=(money(fm.elements.elecOld.value)||0)+Math.round(avgUse(r,fm.dataset.m)||110);DEMO_RUN=true;try{const b=fm.querySelector('[data-act=scanMeter][data-k=elec]');await doScanMeter(b)}finally{DEMO_RUN=false}},
  delTenant:e=>{const r=Rm(e.dataset.id);confirmBox('Xóa khách này khỏi phòng '+esc(r.name)+'?',()=>{const t=r.tenants.find(x=>x.id===e.dataset.t);(t?.photos||[]).forEach(p=>PH.del(p));r.tenants=r.tenants.filter(x=>x.id!==e.dataset.t);SH.pop();done('Đã xóa khách')},'Xóa')},
  vehForm:e=>vehForm(e.dataset.id,e.dataset.t),delVeh:e=>{const r=Rm(e.dataset.id);r.vehicles=r.vehicles.filter(v=>v.id!==e.dataset.t);SH.pop();done('Đã xóa xe')},
  contractForm:e=>contractForm(e.dataset.id),delContract:e=>{const r=Rm(e.dataset.id);confirmBox('Xóa hợp đồng phòng '+esc(r.name)+'?',()=>{r.contract=null;SH.pop();done('Đã xóa hợp đồng')},'Xóa')},
@@ -1265,7 +1356,10 @@ const A={
  hookTest:async e=>{const f=e.closest('form'),box=f.querySelector('#hookRes'),bak={...sec};sec.webhook=f.elements.webhook.value.trim();sec.hookKey=f.elements.hookKey.value;sec.hookSecret=f.elements.hookSecret.value;e.disabled=true;box.innerHTML='<div class="note"><span class="row"><span class="spin"></span> Đang gửi thử…</span></div>';
   try{const r=await postHook({message_type:'test',content:'Logimi kiểm tra kết nối webhook',room_id:'',tenant_name:'',phone:'',amount:0,qr_data:'',timestamp:new Date().toISOString()});box.innerHTML=`<div class="note ok">Thành công · HTTP ${r.code}${r.body?'<br><code>'+esc(r.body)+'</code>':''}</div>`}catch(x){box.innerHTML=`<div class="note e">Thất bại: ${esc(x.message)}</div>`}finally{Object.assign(sec,bak);e.disabled=false}},
  hookRooms:async e=>{const f=e.closest('form'),box=f.querySelector('#hookRes'),bak={...sec};sec.webhook=f.elements.webhook.value.trim();sec.hookKey=f.elements.hookKey.value;sec.hookSecret=f.elements.hookSecret.value;e.disabled=true;box.innerHTML='<div class="note"><span class="row"><span class="spin"></span> Đang đồng bộ danh sách phòng…</span></div>';
-  try{const rooms=st.rooms.filter(r=>occ(r)).map(r=>{const t=firstTenant(r),ph=telOk(t?.phone||'');return {room_name:r.name,property_name:(P(r.propId)||{}).name||'',tenant_name:t?.name||'',phone_last4:ph?ph.slice(-4):''}});
+  try{const V=a=>[...new Set(a.flatMap(x=>{x=String(x||'').trim().toLowerCase().replace(/\s+/g,' ');return x?[x,noDia(x)]:[]}))].join('|');
+   const rooms=st.rooms.filter(r=>occ(r)).map(r=>{const t=firstTenant(r),ph=telOk(t?.phone||''),pr=P(r.propId)||{},ts=(r.tenants||[]).filter(x=>x&&x.name&&!/chưa ghi tên/i.test(x.name));
+    const phs=[...new Set((r.tenants||[]).map(x=>telOk(x.phone||'')).filter(Boolean).flatMap(x=>[x,'84'+x.slice(1),x.slice(1)]))].join('|');
+    return {room_key:String(r.name||'').trim().toUpperCase(),room_name:r.name,property_name:pr.name||'',tenant_name:t?.name||'',phone_last4:ph?ph.slice(-4):'',names:V(ts.map(x=>x.name)),phones:phs,locs:V([pr.name,pr.addr])}});
    const res=await postHook({message_type:'rooms_sync',source:'logimi',count:rooms.length,rooms,timestamp:new Date().toISOString()});box.innerHTML=`<div class="note ok">Đã gửi ${rooms.length} phòng đang ở · HTTP ${res.code}</div>`}catch(x){box.innerHTML=`<div class="note e">Thất bại: ${esc(x.message)}</div>`}finally{Object.assign(sec,bak);e.disabled=false}},
  aiTest:async e=>{const f=e.closest('form'),box=f.querySelector('#aiRes'),bak={...sec};sec.engine=f.querySelector('[name=engine]:checked')?.value||'auto';sec.apiKey=f.elements.apiKey.value.trim();sec.model=f.elements.model.value.trim();const en=engine(false);
   if(en==='demo'){box.innerHTML='<div class="note w">Chế độ Demo: không gọi AI thật.</div>';Object.assign(sec,bak);return}e.disabled=true;box.innerHTML=`<div class="note"><span class="row"><span class="spin"></span> Đang thử ${ENG[en]}…</span></div>`;
@@ -1285,9 +1379,9 @@ const A={
  doExport:async()=>{const j=await buildBackup($('#incPh')?.checked);saveFile(`Logimi-sao-luu-${today()}.json`,j,'application/json')},
  copyJson:async()=>{copyText(await buildBackup(false))},
  doImport:async()=>{const box=$('#impRes');try{const o=JSON.parse($('#jsonTxt').value);const data=o.data||o;if(!Array.isArray(data.props)||!Array.isArray(data.rooms))throw new Error('Không phải tệp sao lưu Logimi (thiếu props/rooms)');
-  confirmBox(`Thay dữ liệu hiện tại bằng tệp sao lưu (${data.props.length} cơ sở, ${data.rooms.length} phòng)?`,async()=>{st=migrate(data);if(o.photos)for(const [k,v] of Object.entries(o.photos))if(typeof v==='string'&&v.startsWith('data:image'))await PH.put(k,v);ui.pid='all';saveUi();SH=[];done('Đã nhập dữ liệu')},'Nhập',false)}
+  confirmBox(`Thay dữ liệu hiện tại bằng tệp sao lưu (${data.props.length} cơ sở, ${data.rooms.length} phòng)?`,async()=>{st=migrate(data);if(o.photos)for(const [k,v] of Object.entries(o.photos))if(typeof v==='string'&&v.startsWith('data:image'))await PH.put(k,v);ui.pid='all';saveUi();SH=[];gateOff();done('Đã nhập dữ liệu')},'Nhập',false)}
   catch(x){box.innerHTML=`<div class="note e">Lỗi: ${esc(x.message)}</div>`}},
- resetSample:()=>confirmBox('Thay toàn bộ dữ liệu bằng dữ liệu mẫu?',()=>{st=seed();ui.pid='all';saveUi();SH=[];done('Đã nạp dữ liệu mẫu')},'Nạp mẫu'),
+ resetSample:()=>confirmBox('Thay toàn bộ dữ liệu bằng dữ liệu mẫu?',()=>{st=seed();ui.pid='all';saveUi();SH=[];gateOff();done('Đã nạp dữ liệu mẫu')},'Nạp mẫu'),
  wipeAll:()=>confirmBox('Xóa toàn bộ dữ liệu (cơ sở, phòng, hóa đơn, ảnh)? Nếu đang bật đồng bộ Google Drive, bản trên Drive cũng bị ghi đè. Hãy xuất sao lưu trước.',()=>{st=migrate({props:[],rooms:[]});PH.clear();ui.pid='all';saveUi();SH=[];done('Đã xóa toàn bộ')},'Xóa hết'),
 };
 
@@ -1307,9 +1401,11 @@ let sy0=0;$('.sh').addEventListener('touchstart',e=>{sy0=e.target.closest('.grab
 
 /* ---------- Khởi động ---------- */
 const TABS=['home','rooms','bill','report','menu'];
-(function init(){st=lsGet(KEY);if(!st||!Array.isArray(st.rooms))st=seed();migrate(st);
+(function init(){st=lsGet(KEY);const FIRST=!st||!Array.isArray(st.rooms);if(FIRST)st=seed();migrate(st);
  ui=Object.assign({tab:'home',pid:'all',rv:'list',bf:'all',rp:'cash',rm:'month',cf:'all',rf:'all',rq:'',tone:''},lsGet(UIK)||{});ui.month=today().slice(0,7);ui.cd='';if(ui.pid!=='all'&&!P(ui.pid))ui.pid='all';if(!VIEWS[ui.tab])ui.tab='home';
- sec=Object.assign({engine:'auto',model:'claude-sonnet-5-5',apiKey:'',webhook:'',hookKey:'',hookSecret:''},lsGet(SECK)||{});save();render();
+ sec=Object.assign({engine:'auto',model:'claude-sonnet-5-5',apiKey:'',webhook:'',hookKey:'',hookSecret:''},lsGet(SECK)||{});
+ if(!window.claude&&!sec.gateDone&&!(sec.gd&&sec.gd.on)&&(FIRST||(st.props.some(p=>p.id==='cb')&&st.props.some(p=>p.id==='ba')))){sec.gate=true;saveSec()}
+ save();render();
  (async()=>{try{if(window.claude&&typeof window.claude.use==='function'){const [d,s]=await Promise.all([window.claude.use('downloads').catch(()=>null),window.claude.use('sample').catch(()=>null)]);DL=d;SAMPLE=s;if(s){const l=await s.limits().catch(()=>null);SAMPLE_IMG=!!(l&&l.images)}if(['menu','ai'].includes(ui.tab))render()}}catch(e){}})()})();
 
 /* ---- Tự động định dạng số: 1.000 · 1.000.000 ---- */
@@ -1355,20 +1451,22 @@ function toneFor(it,tone){if(tone&&tone!=='auto')return tone;
  if(it.type==='due'||it.type==='thanks')return 'gentle';return 'pro'}
 
 /* ---------- Biến mẫu & soạn tin ---------- */
-const VARS=[['ten','Tên gọi'],['ho_ten','Họ tên'],['phong','Phòng'],['coso','Cơ sở'],['thang','Tháng'],['tien','Số tiền'],['tongno','Tổng nợ'],['han','Hạn'],['tre','Số ngày trễ'],['stk','STK'],['noidung','Nội dung CK'],['hethan','HĐ hết hạn'],['conlai','Ngày còn lại']];
+const VARS=[['ten','Tên gọi'],['ho_ten','Họ tên'],['phong','Phòng'],['coso','Cơ sở'],['thang','Tháng'],['tien','Số tiền'],['tongno','Tổng nợ'],['han','Hạn'],['tre','Số ngày trễ'],['stk','STK'],['noidung','Nội dung CK'],['hethan','HĐ hết hạn'],['conlai','Ngày còn lại'],['chitiet','Chi tiết khoản thu'],['tong','Tổng cộng'],['songay','Số ngày đến hạn'],['ck','Thông tin chuyển khoản']];
 function tvars(it){const r=Rm(it.roomId),p=P(r?.propId)||{},inv=it.invId?Iv(it.invId):null,c=r?.contract||{};
  const invs=(it.invs||[]).map(Iv).filter(Boolean),tong=invs.length?sum(invs,i=>i.total):(inv?inv.total:(it.amount||0));
- return {ten:given(it.tenant)||'bạn',ho_ten:it.tenant||'',phong:r?.name||'',coso:p.name||'',thang:inv?mShort(inv.month):'',tien:inv?fmt(inv.total):fmt(it.amount||0),tongno:fmt(tong),han:it.due?dLbl(it.due):'',tre:it.late||0,stk:bankLine(inv?invAcc(inv):defAcc(r?.propId)),noidung:inv?qrContent(inv):'',hethan:c.end?dLbl(c.end):'',conlai:it.days??''}}
+ return {ten:given(it.tenant)||'bạn',ho_ten:it.tenant||'',phong:r?.name||'',coso:p.name||'',thang:inv?mShort(inv.month):'',tien:inv?fmt(inv.total):fmt(it.amount||0),tongno:fmt(tong),han:it.due?dLbl(it.due):'',tre:it.late||0,stk:bankLine(inv?invAcc(inv):defAcc(r?.propId)),noidung:inv?qrContent(inv):'',hethan:c.end?dLbl(c.end):'',conlai:it.days??'',chitiet:inv?invDetail(inv):'',tong:inv?fmt(inv.total):fmt(it.amount||0),songay:inv?String(Math.max(0,dayDiff(inv.created||today(),it.due||inv.due||inv.created))):'',ck:inv&&invTransfer(inv)?`Chuyển khoản: ${bankLine(invAcc(inv))}\nNội dung: ${qrContent(inv)}\n`:''}}
+function dayDiff(a,b){return Math.round((new Date(b)-new Date(a))/864e5)}
+function invDetail(inv){const its=inv.items.filter(x=>x.amount),isE=x=>/điện/i.test(x.name),isW=x=>/nước/i.test(x.name),isO=x=>/khác/i.test(x.name),isR=x=>/phòng/i.test(x.name)&&!x.meter;
+ const ord=[...its.filter(isR),...its.filter(isE),...its.filter(isW),...its.filter(x=>!isR(x)&&!isE(x)&&!isW(x)&&!isO(x)),...its.filter(isO)],ppl=+inv.people||0;
+ return ord.map((x,i)=>{let nm=x.name;if(!x.meter&&ppl&&(isW(x)||/dịch vụ/i.test(x.name)))nm+=` (${ppl} người)`;let l=`${i+1}. ${nm}: ${fmt(x.amount)}`;if(x.meter)l+=`\n(Đầu kỳ: ${x.meter[1]}   Cuối kỳ: ${x.meter[0]}   Sử dụng: ${x.meter[2]}${x.unit?' '+x.unit:''})`;return l}).join('\n')}
 const fillTpl=(tp,it)=>{const v=tvars(it);return String(tp).replace(/\{(\w+)\}/g,(m,k)=>k in v?v[k]:m)};
 const DEFTPL={
  due:'Chào {ten}, {coso} gửi {ten} hóa đơn phòng {phong} tháng {thang}: {tien}. Hạn thanh toán: {han}.\nChuyển khoản: {stk}\nNội dung: {noidung}\nCảm ơn bạn!',
  overdue:'Chào {ten}, hóa đơn phòng {phong} tháng {thang} đã quá hạn {tre} ngày (hạn {han}). Tổng cần thanh toán: {tongno}.\nChuyển khoản: {stk}\n{ten} sắp xếp giúp mình sớm nhé.',
- invoice:'Chào {ten}, {coso} gửi {ten} hóa đơn tiền phòng {phong} tháng {thang}: {tien}. Hạn thanh toán: {han}.\nChuyển khoản: {stk}\nNội dung: {noidung}\nCảm ơn bạn!',
+ invoice:'Chào {ho_ten},\nGửi bạn thanh toán hóa đơn phòng {phong} tại {coso} tháng {thang} với số tiền {tien}\n\nChi tiết:\n{chitiet}\n\nTỔNG CỘNG: {tong}\n\nHạn thanh toán là: {han} ({songay} ngày kể từ ngày thông báo)\n\n{ck}\nCảm ơn bạn!',
  thanks:'Chào {ten}, {coso} đã nhận {tien} tiền phòng {phong} tháng {thang}. Cảm ơn {ten} đã thanh toán đúng hẹn!',
  contract:'Chào {ten}, hợp đồng thuê phòng {phong} tại {coso} sẽ hết hạn ngày {hethan}. {ten} cho mình biết kế hoạch ở tiếp hoặc trả phòng nhé.'};
-function cInvoice(it,tone){const v=tvars(it),inv=Iv(it.invId),L=inv.items.filter(x=>x.amount).map(x=>`• ${x.name}: ${fmt(x.amount)}`).join('\n'),pay=invTransfer(inv)?`\nChuyển khoản: ${v.stk}\nNội dung: ${v.noidung}`:'';
- if(tone==='gentle')return `Chào ${v.ten} ơi, ${v.coso} gửi ${v.ten} hóa đơn phòng ${v.phong} tháng ${v.thang} nè:\n${L}\nTổng: ${v.tien}. Hạn đóng: ${v.han}.${pay}\n${st.settings.thanks||'Cảm ơn bạn!'}`;
- return `Kính gửi anh/chị ${v.ho_ten},\n${v.coso} xin gửi hóa đơn tiền phòng ${v.phong} tháng ${v.thang}:\n${L}\nTỔNG CỘNG: ${v.tien}\nHạn thanh toán: ${v.han}.${pay}\nẢnh hóa đơn chi tiết đính kèm. Trân trọng.`}
+function cInvoice(it,tone){return fillTpl(DEFTPL.invoice,it).replace(/\n{3,}/g,'\n\n').trim()}
 function cThanks(it,tone){const v=tvars(it),inv=Iv(it.invId),ng=inv?.paidDate?' (ngày '+dLbl(inv.paidDate)+')':'';
  if(tone==='gentle')return `Chào ${v.ten}, ${v.coso} đã nhận ${v.tien} tiền phòng ${v.phong} tháng ${v.thang}${ng} rồi nha. Cảm ơn ${v.ten} đã thanh toán đúng hẹn!`;
  return `Kính gửi anh/chị ${v.ho_ten},\n${v.coso} xác nhận đã nhận đủ ${v.tien} tiền phòng ${v.phong} tháng ${v.thang}${ng}.\nCảm ơn anh/chị. Trân trọng.`}
@@ -1435,27 +1533,21 @@ function bulkStart(items,tone){items=items.filter(Boolean);if(!items.length)retu
 
 /* ---------- Màn hình Trợ lý ---------- */
 function qItem(it){const r=Rm(it.roomId),A=st.settings.ai,tone=ui.tone||A.tone,tf=toneFor(it,tone),lr=lastRemind(it.roomId,it.type),n=st.remind.filter(h=>h.roomId===it.roomId&&h.type===it.type&&SENT.includes(h.status)).length,inv=it.invId?Iv(it.invId):null,rk=it.risk;
- return `<div class="qi"><div class="hd"><div style="flex:1"><div class="b7">${esc(r?.name||'')} · ${esc(it.tenant)} ${it.phone?'':'<span class="pill c-r">Thiếu SĐT</span>'}</div><div class="sm mut">${esc(pName(r?.propId))}${it.phone?' · '+esc(it.phone):''}</div><div class="sm b6" style="color:var(${MTYPE[it.type][2]})">${esc(it.reason)}</div>${rk&&rk.n>=2&&rk.late/rk.n>=.5?`<span class="tg">Hay trễ hạn (${rk.late}/${rk.n} tháng)</span>`:''}</div>${it.amount&&['overdue','due','invoice','thanks'].includes(it.type)?`<div class="b7 nw ${it.type==='overdue'?'rd':''}">${fmt(it.amount)}</div>`:''}</div>
- <div class="msg">${esc(compose(it,tone))}</div><div class="xs mut" style="margin-bottom:6px">Tông giọng: ${esc(TONES[tf])}${tone==='auto'?' (tự chọn)':''}</div>
+ return `<div class="qi"><div class="hd"><div style="flex:1"><div class="b7">${esc(r?.name||'')} · ${esc(it.tenant)}${zb(it.roomId)} ${it.phone?'':'<span class="pill c-r">Thiếu SĐT</span>'}</div><div class="sm mut">${esc(pName(r?.propId))}${it.phone?' · '+esc(it.phone):''}</div><div class="sm b6" style="color:var(${MTYPE[it.type][2]})">${esc(it.reason)}</div>${rk&&rk.n>=2&&rk.late/rk.n>=.5?`<span class="tg">Hay trễ hạn (${rk.late}/${rk.n} tháng)</span>`:''}</div>${it.amount&&['overdue','due','invoice','thanks'].includes(it.type)?`<div class="b7 nw ${it.type==='overdue'?'rd':''}">${fmt(it.amount)}</div>`:''}</div>
+ <div class="msg">${esc(compose(it,tone))}</div>
  ${lr&&SENT.includes(lr.status)?`<div class="xs mut" style="margin-bottom:8px">${ic('history','ic')} Đã nhắc ${n} lần · gần nhất ${tsLbl(lr.ts)} · <span class="pill ${HST[lr.status]?.[1]||''}">${HST[lr.status]?.[0]||lr.status}</span></div>`:''}
  <div class="btns"><button class="btn sm ol" data-act="qPreview" data-id="${esc(it.key)}">${ic('edit')} Xem & sửa</button><button class="btn sm pri" data-act="qSend" data-id="${esc(it.key)}">${A.mode==='B'&&hookOk()?ic('send')+' Gửi tự động':ic('chat')+' Gửi Zalo'}</button></div></div>`}
-function vAI(){const A=st.settings.ai,C=autoCfg(),q=buildQueue(),tone=ui.tone||A.tone;QCACHE={};Object.values(q).flat().forEach(it=>QCACHE[it.key]=it);autoRefresh();AUTO.items.forEach(it=>QCACHE[it.key]=it);const e=engine(false);
- const unp=st.invoices.filter(i=>i.status==='unpaid'&&inP(i.propId)),od=q.overdue,odT=sum(od,x=>x.amount),pl=autoPlan();
+const mny=n=>n>=1e6?(Math.round(n/1e5)/10).toString().replace('.',',')+' tr':fmt(n);
+function vAI(){const A=st.settings.ai,q=buildQueue();QCACHE={};Object.values(q).flat().forEach(it=>QCACHE[it.key]=it);autoRefresh();AUTO.items.forEach(it=>QCACHE[it.key]=it);
+ const unp=st.invoices.filter(i=>i.status==='unpaid'&&inP(i.propId)),od=q.overdue,odT=sum(od,x=>x.amount),pl=autoPlan(),B=A.mode==='B'&&hookOk(),F0=ui.aiF||'all';
+ const order=['invoice','overdue','due','thanks','contract','notice'],all=order.flatMap(k=>q[k].map(it=>[k,it])),shown=all.filter(([k])=>F0==='all'||k===F0);
  const hist=st.remind.filter(h=>{const r=Rm(h.roomId);return r&&inP(r.propId)}).sort((a,b)=>b.ts-a.ts).slice(0,25);
- const auto=C.on?(A.mode==='B'&&hookOk()&&C.autoSend?'Tự gửi nền khi mở app':'Chuẩn bị sẵn · bạn bấm gửi'):'Tắt';
- const by={};AUTO.items.forEach(it=>by[it.type]=(by[it.type]||0)+1);
- return `<section class="card"><div class="row"><span class="ti" style="width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--os);color:var(--o2)">${ic('chat')}</span><div class="f"><div class="b7">${esc(A.zaloName)}</div><div class="sm mut">${A.mode==='B'?'Chế độ B · Webhook'+(sec.webhook?(window.claude?' (bị chặn trong khung Claude)':''):' (chưa có URL)'):'Chế độ A · Bán tự động 1 chạm'}</div></div><button class="btn sm" data-act="zaloForm">${ic('edit')}</button></div>
- <div class="seg" style="box-shadow:none;background:var(--soft);margin-top:12px"><button class="${A.mode!=='B'?'on':''}" data-act="aiMode" data-v="A">A · 1 chạm</button><button class="${A.mode==='B'?'on':''}" data-act="aiMode" data-v="B">B · Webhook</button></div>
- <div class="lbl" style="margin:10px 0 6px">Tông giọng</div><div class="seg" style="box-shadow:none;background:var(--soft);margin:0">${Object.entries(TONES).map(([k,l])=>`<button class="${tone===k?'on':''}" data-act="tone" data-v="${k}">${k==='auto'?'Tự động':l}</button>`).join('')}</div>
- ${tone==='auto'?'<div class="xs mut" style="margin-top:6px">Nhẹ nhàng khi mới trễ (≤3 ngày) → chuyên nghiệp (≤10 ngày) → nghiêm túc khi trễ lâu.</div>':''}
- <div class="btns" style="margin-top:10px"><button class="btn sm ol" data-act="autoForm">${ic('clock')} Quy tắc tự động</button><button class="btn sm ol" data-act="tplForm">${ic('edit')} Mẫu tin</button><button class="btn sm ol" data-act="noticeForm">${ic('wrench')} Soạn thông báo</button></div></section>
- <section class="card brief"><div class="b7" style="margin-bottom:6px">${ic('spark','ic')} Tóm tắt hôm nay</div>
- <div class="k"><span class="mut">Chưa thu</span><b>${fmt(sum(unp,i=>i.total))} · ${unp.length} hóa đơn</b></div><div class="k"><span class="mut">Quá hạn</span><b class="${od.length?'rd':''}">${fmt(odT)} · ${od.length} phòng</b></div>
- <div class="k"><span class="mut">Trợ lý tự động</span><b>${esc(auto)}</b></div><div class="k"><span class="mut">Đề xuất gửi hôm nay</span><b>${pl.items.length} tin${pl.quiet?' · giờ yên tĩnh':''}</b></div>
- ${pl.items.length?`<div class="xs mut" style="margin:4px 0 8px">${Object.entries(by).map(([k,n])=>`${n} ${MTYPE[k][0].toLowerCase()}`).join(' · ')}</div><button class="btn pri w" style="min-height:50px" data-act="autoSendAll">${ic('send')} ${A.mode==='B'&&hookOk()?'Gửi':'Gửi lần lượt'} ${pl.items.length} tin theo kế hoạch</button>`:'<div class="xs mut" style="margin-top:6px">Hôm nay chưa có tin nào đến lịch theo quy tắc.</div>'}
- <button class="btn ol w" style="margin-top:8px" data-act="aiBrief" ${e==='demo'?'':''}>${ic('spark')} AI nhận xét & gợi ý</button><div id="brief"></div></section>
- ${['invoice','overdue','due','thanks','contract','notice'].map(k=>{const a=q[k],[l,,c,i]=MTYPE[k];return `<div class="qg" style="--c:var(${c})"><span style="color:var(${c})">${ic(i)}</span><h3>${l}</h3><span class="n">${a.length}</span>${a.length>1?`<button class="btn sm ol" data-act="qBulk" data-id="${k}">Gửi hàng loạt</button>`:''}</div>${a.length?a.map(qItem).join(''):`<div class="card empty" style="padding:14px">Không có mục nào.</div>`}`}).join('')}
- <div class="qg"><span>${ic('history')}</span><h3>Lịch sử đã nhắc</h3></div><section class="card" style="padding:4px 14px">${hist.length?hist.map(h=>{const r=Rm(h.roomId);return `<div class="hist"><div style="flex:1"><div class="b6">${esc(r?.name||'')} · ${esc(MTYPE[h.type]?.[0]||h.type)}</div><div class="xs mut">${tsLbl(h.ts)} · ${h.channel==='webhook'?'Webhook':'Zalo'} · ${esc(TONES[h.tone]||'')}${h.err?' · '+esc(h.err):''}${h.code?' · HTTP '+h.code:''}</div></div><span class="pill ${HST[h.status]?.[1]||''}">${HST[h.status]?.[0]||esc(h.status)}</span></div>`}).join(''):'<div class="empty">Chưa nhắc lần nào.</div>'}</section>`}
+ return `<section class="card aitop"><div class="row" style="margin-bottom:10px"><div class="f"><div class="b7">Nhắc khách qua Zalo</div><div class="sm mut">${B?'Tự động qua Webhook':'Gửi từng khách, 1 chạm'}${A.mode==='B'&&!hookOk()?' · chưa có URL Webhook':''}</div></div><button class="btn sm" data-act="aiSet">${ic('wrench')} Cài đặt</button></div>
+ <div class="aist"><div><span>Chưa thu</span><b>${mny(sum(unp,i=>i.total))}</b><i>${unp.length} hóa đơn</i></div><div><span>Quá hạn</span><b class="${od.length?'rd':''}">${mny(odT)}</b><i>${od.length} phòng</i></div><div><span>Đến lịch gửi</span><b>${pl.items.length}</b><i>tin nhắn</i></div></div>
+ ${pl.items.length?`<button class="btn pri w" style="min-height:50px;margin-top:12px" data-act="autoSendAll">${ic('send')} ${B?'Gửi':'Gửi lần lượt'} ${pl.items.length} tin theo kế hoạch</button>`:'<div class="xs mut" style="margin-top:10px">Hôm nay chưa có tin nào đến lịch gửi.</div>'}${B?`<button class="btn sm ol w" style="margin-top:8px" data-act="claimOpen">${ic('check')} Khách báo đã chuyển khoản</button>`:''}</section>
+ <div class="aifl"><button class="chip ${F0==='all'?'on':''}" data-act="aiF" data-v="all">Tất cả · ${all.length}</button>${order.filter(k=>q[k].length).map(k=>`<button class="chip ${F0===k?'on':''}" data-act="aiF" data-v="${k}">${esc(k==='invoice'?'Hóa đơn mới':MTYPE[k][0].replace(' thanh toán','').replace('Thông báo dịch vụ / bảo trì','Thông báo'))} · ${q[k].length}</button>`).join('')}</div>
+ ${shown.length?shown.map(([k,it])=>qItem(it)).join(''):'<div class="card empty" style="padding:18px">Không có tin nào cần gửi.</div>'}
+ <details class="card" style="padding:12px 14px;margin-top:14px"><summary class="b7" style="cursor:pointer">${ic('history','ic')} Lịch sử đã nhắc${hist.length?' · '+hist.length:''}</summary>${hist.length?hist.map(h=>{const r=Rm(h.roomId);return `<div class="hist"><div style="flex:1"><div class="b6">${esc(r?.name||'')} · ${esc(MTYPE[h.type]?.[0]||h.type)}</div><div class="xs mut">${tsLbl(h.ts)} · ${h.channel==='webhook'?'Webhook':'Zalo'}${h.err?' · '+esc(h.err):''}${h.code?' · HTTP '+h.code:''}</div></div><span class="pill ${HST[h.status]?.[1]||''}">${HST[h.status]?.[0]||esc(h.status)}</span></div>`}).join(''):'<div class="xs mut" style="margin-top:8px">Chưa có.</div>'}</details>`}
 VIEWS.ai=vAI;
 
 /* ---------- Quy tắc tự động ---------- */
@@ -1474,25 +1566,31 @@ function autoForm(){const C=autoCfg(),A=st.settings.ai,ck=(n,l)=>`<label class="
 Object.assign(FORMS,{saveAuto(d){const A=st.settings.ai;A.auto={on:!!d.on,newInv:!!d.newInv,preDays:Math.max(0,+d.preDays||0),dueDay0:!!d.dueDay0,steps:String(d.steps||'').replace(/[^\d,\s]/g,'').trim()||'1,3,7,15',repeat:Math.max(0,+d.repeat||0),thanks:!!d.thanks,contract:!!d.contract,quiet:!!d.quiet,qFrom:Math.min(23,Math.max(0,+d.qFrom||21)),qTo:Math.min(23,Math.max(0,+d.qTo||7)),max:Math.max(1,+d.max||30),autoSend:!!d.autoSend};A.signoff=(d.signoff||'').trim();AUTO.blocked=false;SH.pop();autoRefresh();done('Đã lưu quy tắc tự động')}});
 
 /* ---------- Mẫu tin nhắn ---------- */
-function tplForm(type){type=type||'overdue';const A=st.settings.ai,cur=(A.tpl||{})[type]||'';
- openSheet(()=>`<form data-f="saveTpl" data-id="${type}"><p class="sm mut" style="margin-top:0">Chọn loại tin, chỉnh nội dung rồi lưu. Để trống = dùng mẫu thông minh có sẵn (tự đổi giọng theo mức độ).</p>
- ${F('Loại tin',`<select class="in" data-chg="tplType">${Object.keys(DEFTPL).map(k=>`<option value="${k}" ${k===type?'selected':''}>${MTYPE[k][0]}</option>`).join('')}</select>`)}
+function tplForm(type){type=type||'invoice';const A=st.settings.ai,cus=(A.customTpl||[]),cc=cus.find(c=>c.id===type),cur=cc?cc.text:((A.tpl||{})[type]||'');
+ const opts=[['invoice','Gửi hóa đơn thanh toán'],['due','Sắp đến hạn thanh toán'],['overdue','Quá hạn thanh toán'],['thanks','Xác nhận đã thanh toán'],['contract','Sắp hết hạn hợp đồng']];
+ openSheet(()=>`<form data-f="saveTpl" data-id="${esc(type)}"><p class="sm mut" style="margin-top:0">Mỗi loại tin có mẫu soạn sẵn. Bạn chỉnh rồi lưu, hoặc để trống để dùng mẫu thông minh. Cần loại tin khác (thông báo, nhắc việc…) thì chọn “＋ Tạo loại tin mới”.</p>
+ ${F('Loại tin',`<select class="in" data-chg="tplType">${opts.map(([k,l])=>`<option value="${k}" ${k===type?'selected':''}>${l}</option>`).join('')}${cus.length?'<optgroup label="Loại tin của bạn">'+cus.map(c=>`<option value="${esc(c.id)}" ${c.id===type?'selected':''}>★ ${esc(c.name)}</option>`).join('')+'</optgroup>':''}<option value="__new">＋ Tạo loại tin mới…</option></select>`)}
+ ${cc?F('Tên loại tin',I('cname',cc.name,{req:1})):''}
  <div class="lbl b6">Chèn biến (chạm để thêm)</div><div class="vch">${VARS.map(([k,l])=>`<button type="button" data-act="tplVar" data-id="{${k}}" title="${l}">{${k}}</button>`).join('')}</div>
- <textarea class="in" id="tplTxt" name="tpl" style="min-height:190px" placeholder="${esc(DEFTPL[type])}">${esc(cur)}</textarea>
- <div class="btns" style="margin-top:8px"><button type="button" class="btn" data-act="tplDef">Dùng mẫu gợi ý</button><button type="button" class="btn" data-act="tplPrev">Xem thử</button></div><div id="tplPrev"></div>
- <button class="btn pri w" style="margin-top:10px">${ic('check')} Lưu mẫu</button><p class="xs mut">Mẫu tùy chỉnh dùng cho mọi tông giọng. Chữ ký cuối tin đặt trong Quy tắc tự động.</p></form>`,'Mẫu tin nhắn')}
+ <textarea class="in" id="tplTxt" name="tpl" style="min-height:190px" placeholder="${esc(DEFTPL[type]||'Nhập nội dung tin. Dùng {ten}, {phong}, {coso}… để cá nhân hóa.')}">${esc(cur)}</textarea>
+ <div class="btns" style="margin-top:8px">${cc?'':'<button type="button" class="btn" data-act="tplDef">Dùng mẫu gợi ý</button>'}<button type="button" class="btn" data-act="tplPrev">Xem thử</button>${cc?`<button type="button" class="btn dan" data-act="tplDel" data-id="${esc(cc.id)}">${ic('trash')} Xóa loại tin</button>`:''}</div><div id="tplPrev"></div>
+ <button class="btn pri w" style="margin-top:10px">${ic('check')} Lưu mẫu</button>${cc?'<p class="xs mut">Loại tin của bạn dùng được ở “Soạn thông báo” (chọn trong ô Mẫu có sẵn) và nút “Chèn mẫu” khi xem & sửa tin.</p>':''}</form>`,'Mẫu tin nhắn')}
 const sampleItem=type=>{const q=buildQueue(),it=(q[type]||[])[0]||Object.values(q).flat().find(x=>x.invId)||{roomId:st.rooms[0]?.id,tenant:'Nguyễn Văn An',invId:st.invoices[0]?.id,amount:3500000,late:5,due:today()};return it};
-Object.assign(FORMS,{saveTpl(d,f){const A=st.settings.ai;A.tpl=A.tpl||{};const v=(d.tpl||'').trim();if(v)A.tpl[f.dataset.id]=v;else delete A.tpl[f.dataset.id];SH.pop();done(v?'Đã lưu mẫu':'Đã quay về mẫu thông minh')}});
-Object.assign(A,{autoForm:()=>autoForm(),tplForm:()=>tplForm(),tplType:e=>{SH.pop();tplForm(e.value)},
+Object.assign(FORMS,{saveTpl(d,f){const A=st.settings.ai,id=f.dataset.id,cc=(A.customTpl||[]).find(c=>c.id===id);const v=(d.tpl||'').trim();
+  if(cc){if(!v)return toast('Nhập nội dung tin');cc.text=v;cc.name=(d.cname||'').trim()||cc.name;SH.pop();return done('Đã lưu loại tin')}
+  A.tpl=A.tpl||{};if(v)A.tpl[id]=v;else delete A.tpl[id];SH.pop();done(v?'Đã lưu mẫu':'Đã quay về mẫu thông minh')},
+ newTpl(d){const A=st.settings.ai,n=(d.name||'').trim();if(!n)return toast('Nhập tên loại tin');A.customTpl=A.customTpl||[];const c={id:'c'+uid(),name:n.slice(0,40),text:''};A.customTpl.push(c);save();SH.pop();tplForm(c.id)}});
+Object.assign(A,{aiF:e=>{ui.aiF=e.dataset.v;saveUi();render()},
+ aiSet:()=>openSheet(()=>{const a=st.settings.ai,B=a.mode==='B';return `<div class="lbl b6">Cách gửi</div><div class="seg" style="box-shadow:none;background:var(--soft);margin:0 0 6px"><button class="${!B?'on':''}" data-act="aiModeSet" data-v="A">1 chạm (tự copy, mở Zalo)</button><button class="${B?'on':''}" data-act="aiModeSet" data-v="B">Tự động qua Webhook</button></div>
+  <div class="list" style="margin-top:8px">${[['zaloForm','chat','Zalo & Webhook','URL Make, Gửi thử, đồng bộ phòng'],['autoForm','clock','Quy tắc tự động','Khi nào nhắc, giờ yên tĩnh, chữ ký'],['tplForm','edit','Mẫu tin nhắn','Mẫu hóa đơn thanh toán và loại tin riêng'],['noticeForm','wrench','Soạn thông báo','Cắt điện, bảo trì… gửi cả cơ sở']].concat(B?[['zaloStatus','chat','Ai đã đăng ký bot?','Khách nào đã nhắn bot thành công'],['claimOpen','check','Khách báo đã chuyển khoản','Ảnh CK khách gửi bot, xác nhận 1 chạm']]:[]).map(([act,i,t,s])=>`<div class="it" role="button" tabindex="0" data-act="${act}"><span class="ti">${ic(i)}</span><div class="f"><div class="b6">${t}</div><div class="xs mut">${s}</div></div>${ic('right','ic')}</div>`).join('')}</div>`},'Cài đặt nhắc khách'),
+ aiModeSet:e=>{st.settings.ai.mode=e.dataset.v;save();refreshSheet();render()},
+ autoForm:()=>autoForm(),tplForm:()=>tplForm(),tplType:e=>{SH.pop();if(e.value==='__new')return openSheet(()=>`<form data-f="newTpl">${F('Tên loại tin',I('name','',{req:1,ph:'VD: Nhắc đổ rác, Thông báo tăng giá…'}))}<button class="btn pri w">${ic('plus')} Tạo và soạn nội dung</button></form>`,'Loại tin mới');tplForm(e.value)},
+ tplDel:e=>confirmBox('Xóa loại tin này?',()=>{const A=st.settings.ai;A.customTpl=(A.customTpl||[]).filter(c=>c.id!==e.dataset.id);save();SH.pop();tplForm('invoice')},'Xóa',true),
  tplVar:e=>{const t=$('#tplTxt');if(!t)return;const v=e.dataset.id,s=t.selectionStart??t.value.length,en=t.selectionEnd??s;t.value=t.value.slice(0,s)+v+t.value.slice(en);t.focus();t.setSelectionRange(s+v.length,s+v.length);return 'keep'},
- tplDef:()=>{const f=$('#tplTxt').closest('form');$('#tplTxt').value=DEFTPL[f.dataset.id];return 'keep'},
- tplPrev:()=>{const f=$('#tplTxt').closest('form'),type=f.dataset.id,t=$('#tplTxt').value.trim()||DEFTPL[type],it=sampleItem(type);$('#tplPrev').innerHTML=`<div class="note" style="white-space:pre-wrap;margin-top:8px"><b>Xem thử</b> (phòng ${esc(Rm(it.roomId)?.name||'')})\n${esc(fillTpl(t,it))}</div>`;return 'keep'},
+ tplDef:()=>{const f=$('#tplTxt').closest('form');$('#tplTxt').value=DEFTPL[f.dataset.id]||'';return 'keep'},
+ tplPrev:()=>{const f=$('#tplTxt').closest('form'),type=f.dataset.id,t=$('#tplTxt').value.trim()||DEFTPL[type]||'',it=sampleItem(type);$('#tplPrev').innerHTML=`<div class="note" style="white-space:pre-wrap;margin-top:8px"><b>Xem thử</b> (phòng ${esc(Rm(it.roomId)?.name||'')})\n${esc(fillTpl(t,it))}</div>`;return 'keep'},
  autoSendAll:()=>{autoRefresh();bulkStart(AUTO.items,ui.tone||st.settings.ai.tone)},
- aiBrief:async e=>{const box=$('#brief');if(engine(false)==='demo'){box.innerHTML='<div class="note w" style="margin-top:8px">Chưa có AI (chế độ Demo). Bật Claude hoặc nhập API key trong Menu › AI Vision để dùng.</div>';return}
-  const q=buildQueue(),unp=st.invoices.filter(i=>i.status==='unpaid'&&inP(i.propId)),lines=q.overdue.slice(0,8).map(x=>`- ${Rm(x.roomId)?.name} (${x.tenant}): nợ ${fmt(x.amount)}, trễ ${x.late} ngày, đã nhắc ${st.remind.filter(h=>h.roomId===x.roomId&&h.type==='overdue'&&SENT.includes(h.status)).length} lần${x.risk&&x.risk.n?`, lịch sử trễ ${x.risk.late}/${x.risk.n} tháng`:''}`).join('\n');
-  e.disabled=true;box.innerHTML='<div class="note" style="margin-top:8px"><span class="row"><span class="spin"></span> Claude đang phân tích…</span></div>';
-  try{const t=await aiText(`Bạn là trợ lý quản lý nhà trọ tại Việt Nam. Dựa trên số liệu, hãy đưa ra tối đa 4 gợi ý hành động ngắn gọn, cụ thể, tiếng Việt, mỗi gợi ý một dòng bắt đầu bằng "• ". Không dùng emoji, không mở đầu hay kết luận.\nChưa thu: ${fmt(sum(unp,i=>i.total))} (${unp.length} hóa đơn).\nPhòng quá hạn:\n${lines||'(không có)'}\nTin trợ lý đề xuất hôm nay: ${AUTO.n}.`);
-   box.innerHTML=`<div class="note ok" style="margin-top:8px;white-space:pre-wrap">${esc(t||'Không có gợi ý.')}</div>`}catch(x){box.innerHTML=`<div class="note e" style="margin-top:8px">${esc(x.message)}</div>`}finally{e.disabled=false}}});
+});
 
 /* ---------- Soạn thông báo dịch vụ ---------- */
 const NT_PRESETS={
@@ -1507,20 +1605,20 @@ const NT_PRESETS={
  noel:['Chúc mừng Giáng sinh',()=>`{coso} chúc {ten} và gia đình một mùa Giáng sinh an lành, ấm áp. Cảm ơn {ten} đã đồng hành cùng khu trọ trong năm qua!`],
  tet:['Chúc Tết & lịch thanh toán',()=>`{coso} kính chúc {ten} và gia đình năm mới Bính Ngọ an khang, thịnh vượng. Để tiện chuẩn bị Tết, {ten} vui lòng thanh toán tiền phòng tháng này trước ngày nghỉ lễ. Nếu về quê, {ten} báo giúp quản lý để khóa điện nước an toàn. Xin cảm ơn!`]};
 function noticeForm(){const pids=ui.pid!=='all'?[ui.pid]:st.props.map(p=>p.id),A=st.settings.ai,rec=(st.notices||[]).slice(-5).reverse();
- openSheet(()=>`<form data-f="saveNotice">${F('Mẫu có sẵn',`<select class="in" data-chg="ntPreset"><option value="">— Tự soạn —</option>${Object.entries(NT_PRESETS).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('')}</select>`)}
+ openSheet(()=>`<form data-f="saveNotice">${F('Mẫu có sẵn',`<select class="in" data-chg="ntPreset"><option value="">— Tự soạn —</option>${Object.entries(NT_PRESETS).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('')}${(A.customTpl||[]).map(c=>`<option value="c:${esc(c.id)}">★ ${esc(c.name)}</option>`).join('')}</select>`)}
  ${F('Tiêu đề (để lưu lịch sử)',I('title','',{id:'ntTit',ph:'VD: Cắt điện ngày 15/12'}))}
  ${F('Nội dung (dùng {ten}, {phong}, {coso} để cá nhân hóa)',`<textarea class="in" id="ntTxt" name="text" required style="min-height:150px" placeholder="Nhập ý chính rồi bấm “AI soạn / viết lại”, hoặc chọn mẫu có sẵn.">${esc(NT_PRESETS.diet[1]())}</textarea>`)}
  <button type="button" class="btn ol w" data-act="ntAI">${ic('spark')} AI soạn / viết lại chuyên nghiệp</button><div id="ntAiRes"></div>
  <div class="lbl b6" style="margin:12px 0 4px">Gửi tới cơ sở (chỉ phòng đang có khách)</div>${st.props.map(p=>`<label class="chk"><input type="checkbox" name="np_${p.id}" ${pids.includes(p.id)?'checked':''}> ${esc(p.name)}</label>`).join('')}
- <div class="g2">${F('Tông giọng',SEL('tone',Object.entries(TONES).filter(([k])=>k!=='auto'),A.tone==='auto'?'pro':A.tone))}${F('Gửi vào ngày (trống = ngay)',I('sendOn','',{type:'date'}))}</div>
+ ${F('Gửi vào ngày (trống = ngay)',I('sendOn','',{type:'date'}))}
  <p class="xs mut">${st.settings.ai.mode==='B'&&hookOk()?'Gửi hàng loạt qua Webhook.':'Gửi lần lượt qua Zalo — mỗi khách 1 chạm.'} Chọn ngày gửi để trợ lý tự đưa vào kế hoạch hôm đó.</p><button class="btn pri w">${ic('send')} Soạn & gửi</button>
  ${rec.length?`<div class="lbl b6" style="margin:14px 0 4px">Thông báo gần đây</div>${rec.map(n=>`<div class="hist"><div style="flex:1"><div class="b6">${esc(n.title)}</div><div class="xs mut">${n.sent?'Đã gửi':'Hẹn '+dLbl(n.sendOn)} · ${n.propIds.map(pName).map(esc).join(', ')}</div></div>${n.sent?'':`<button type="button" class="btn sm" data-act="ntDel" data-id="${n.id}">${ic('trash')}</button>`}</div>`).join('')}`:''}</form>`,'Soạn thông báo dịch vụ')}
 Object.assign(FORMS,{saveNotice(d){const text=(d.text||'').trim();if(!text)return toast('Nhập nội dung thông báo');const pids=st.props.filter(p=>d['np_'+p.id]).map(p=>p.id);if(!pids.length)return toast('Chọn ít nhất 1 cơ sở');
- const n={id:'n'+uid(),title:(d.title||'').trim()||text.slice(0,40),text,propIds:pids,tone:d.tone,sendOn:d.sendOn||'',created:today(),sent:false};st.notices=st.notices||[];
+ const n={id:'n'+uid(),title:(d.title||'').trim()||text.slice(0,40),text,propIds:pids,tone:'pro',sendOn:d.sendOn||'',created:today(),sent:false};st.notices=st.notices||[];
  if(n.sendOn&&n.sendOn>today()){st.notices.push(n);SH.pop();return done('Đã hẹn gửi ngày '+dLbl(n.sendOn))}
  const items=noticeItems(n);if(!items.length)return toast('Không có khách nào ở cơ sở đã chọn');n.sent=true;st.notices.push(n);ui.tone=ui.tone;save();SH.pop();items.forEach(it=>QCACHE[it.key]=it);bulkStart(items,n.tone)}});
 Object.assign(A,{noticeForm:()=>noticeForm(),
- ntPreset:e=>{const p=NT_PRESETS[e.value];if(!p)return;$('#ntTxt').value=p[1]();$('#ntTit').value=p[0]},
+ ntPreset:e=>{if(e.value.startsWith('c:')){const c=(st.settings.ai.customTpl||[]).find(x=>x.id===e.value.slice(2));if(c){$('#ntTxt').value=c.text;$('#ntTit').value=c.name}return}const p=NT_PRESETS[e.value];if(!p)return;$('#ntTxt').value=p[1]();$('#ntTit').value=p[0]},
  ntDel:e=>{st.notices=(st.notices||[]).filter(n=>n.id!==e.dataset.id);save();SH.pop();noticeForm()},
  ntAI:async e=>{const box=$('#ntAiRes'),ta=$('#ntTxt');if(engine(false)==='demo'){box.innerHTML='<div class="note w" style="margin-top:8px">Chưa có AI (chế độ Demo). Bạn có thể dùng các mẫu có sẵn ở trên rồi chỉnh tay.</div>';return}
   e.disabled=true;box.innerHTML='<div class="note" style="margin-top:8px"><span class="row"><span class="spin"></span> Claude đang soạn…</span></div>';
@@ -1597,6 +1695,7 @@ async function gdSync(mode,it){const c=gdCfg();if(!gdOn())return;
  GD.busy=true;clearTimeout(GD.timer);GD.timer=null;gdSet('sync');
  try{
   const f=await gdFind(GD_FILE,it),lr=st.rev||0;
+  if(sec.gate){if(!f)throw new Error('Không thấy dữ liệu Logimi trong Drive của tài khoản này. Hãy đăng nhập đúng Gmail đã dùng ở máy chính.');c.fileId=f.id;await gdPull(f,+((f.appProperties||{}).rev)||0,it);await gdPhotos(true,it);gateOff();GD.conflict=false;gdSet('ok');toast('Đã tải dữ liệu từ Drive');return}
   if(!f){await gdPush(null,it)}
   else{c.fileId=f.id;const rr=+((f.appProperties||{}).rev)||0;
    if(!c.base){if(rr&&rr===lr)gdMark(rr);else{await gdConflict(f,rr,lr,it);return}}
@@ -1634,11 +1733,18 @@ function gdForm(){const c=gdCfg(),on=gdOn();
  <li>Tạo xong, copy Client ID và dán vào ô trên.</li></ol>
  <p class="xs mut" style="margin:8px 0 0">Logimi chỉ xin quyền drive.file: chỉ thấy file do chính nó tạo, không đọc được file khác trong Drive của bạn.</p></details>
  <button class="btn pri w">${ic('link')} ${on?'Lưu & đồng bộ lại':'Kết nối Google Drive'}</button></form>
- ${on?`<button class="btn dan w" style="margin-top:8px" data-act="gdOff">Ngắt kết nối</button>`:''}`,'Google Drive')}
+ ${on?`<button class="btn w" style="margin-top:8px" data-act="gdLink">${ic('link')} Sao chép link cài máy khác</button><button class="btn dan w" style="margin-top:8px" data-act="gdOff">Ngắt kết nối</button>`:''}`,'Google Drive')}
 
 Object.assign(FORMS,{saveGd(d){const cid=(d.cid||'').trim();if(!/\.apps\.googleusercontent\.com$/.test(cid))return toast('Client ID phải kết thúc bằng .apps.googleusercontent.com');
  const c=gdCfg();if(c.cid!==cid){c.base=0;c.fileId='';c.phHash='';c.who='';GD.tok='';GD.exp=0;GD.client=null}c.cid=cid;c.on=true;saveSec();closeSheet();GD.conflict=false;gdSet('sync');render();gdSync('manual',true)}});
-Object.assign(A,{gdForm:()=>gdForm(),gdNow:()=>{GD.conflict=false;gdSync('manual',true)},
+Object.assign(A,{zaloStatus:()=>{ZST.err='';openSheet(()=>zstView(),'Ai đã đăng ký bot Zalo')},
+ zstFetch:async()=>{if(ZST.loading)return;ZST.loading=true;ZST.err='';refreshSheet();try{const res=await postHook({message_type:'zalo_status_query',source:'logimi',timestamp:new Date().toISOString()},true);ui.zst={ts:Date.now(),map:zstParse(res.body)};saveUi()}catch(x){ZST.err=x.message}finally{ZST.loading=false;refreshSheet()}},
+ zstInvite:async e=>{const r=Rm(e.dataset.id),t=firstTenant(r),pn=pName(r.propId),bot=st.settings.ai.botName||'Bot Logimi',nm=t?.name||'anh/chị';
+  const txt=`Chào ${nm}, mình là chủ trọ ${pn}. Để nhận thông báo và hóa đơn qua Zalo, anh/chị mở "${bot}" trên Zalo và nhắn theo mẫu:\nHọ tên hoặc SĐT - Mã phòng - Cơ sở\nVí dụ: ${nm} - ${r.name} - ${pn}\nCảm ơn anh/chị!`;
+  try{await navigator.clipboard.writeText(txt);toast('Đã sao chép lời mời')}catch(x){prompt('Sao chép lời mời:',txt)}const ph=telOk(t?.phone||'');if(ph)window.open('https://zalo.me/'+ph,'_blank','noopener')},
+ bulkOne:async e=>{const b=BULK,k=+e.dataset.k;if(!b||b.running||b.one)return;const it=b.items[k];if(!it)return;b.one=1;b.res[k]={run:1};refreshSheet();const r=await autoSend(it,compose(it,b.tone),b.tone,true);b.res[k]=r;b.one=0;if(b.items.every((x,i)=>b.res[i]&&b.res[i].ok))b.fin=true;refreshSheet();render();toast(r.ok?'Đã gửi':'Gửi thất bại: '+(r.err||''))},
+ gateGo:()=>{const v=($('#gateCid')||{}).value||'';FORMS.saveGd({cid:v})},gateImp:()=>jsonImport(),gateSample:()=>confirmBox('Dùng dữ liệu mẫu? Bạn vẫn có thể nhập dữ liệu thật sau trong Menu.',()=>{st=seed();ui.pid='all';saveUi();gateOff()},'Dùng mẫu'),
+ gdLink:async()=>{const u=location.origin+location.pathname+'#cid='+encodeURIComponent(gdCfg().cid);try{await navigator.clipboard.writeText(u);toast('Đã sao chép link. Gửi cho máy khác mở')}catch(e){prompt('Sao chép link này:',u)}},gdForm:()=>gdForm(),gdNow:()=>{GD.conflict=false;gdSync('manual',true)},
  gdOff:()=>confirmBox('Ngắt kết nối Google Drive? Dữ liệu trên máy giữ nguyên, file trên Drive không bị xóa.',()=>{const c=gdCfg();c.on=false;c.base=0;c.who='';c.phHash='';saveSec();GD.tok='';GD.exp=0;GD.conflict=false;closeSheet();gdSet('idle');done('Đã ngắt kết nối Google Drive')},'Ngắt kết nối'),
  gdUseDrive:async()=>{const r=GD.remote;if(!r||!r.o)return toast('Không đọc được dữ liệu trên Drive');closeSheet();GD.conflict=false;gdSet('sync');
   try{await gdApply(r.o,r.rev);await gdPhotos(true,true);gdSet('ok');toast('Đã tải dữ liệu từ Drive')}catch(e){gdFail(e)}},
@@ -1649,7 +1755,56 @@ document.addEventListener('visibilitychange',()=>{if(!gdOn())return;if(document.
 window.addEventListener('online',()=>{if(gdOn())gdDebounce(1500)});
 setInterval(()=>{if(gdOn()&&!document.hidden)gdSync('auto',false)},300000);
 setTimeout(()=>{if(gdOn())gdSync('auto',false)},2500);
-GDREADY=1;try{render()}catch(e){console.error(e)}
+
+/* ---- Trạng thái đăng ký bot Zalo ---- */
+var ZST={loading:false,err:''};
+const zstKey=r=>String(r.name||'').trim().toUpperCase();
+function zstParse(txt){let o;try{o=JSON.parse(txt)}catch(e){throw new Error('Make chưa trả đúng định dạng. Hãy thêm nhánh zalo_status_query theo hướng dẫn.')}
+ const m={};String(o.registered||'').split('|').filter(Boolean).forEach(p=>{const i=p.indexOf('~');m[(i<0?p:p.slice(0,i)).trim().toUpperCase()]=i<0?'':p.slice(i+1).trim()});return m}
+function zstOf(r,map){const k=zstKey(r);if(!(k in map))return 'none';const reg=noDia(map[k]).toLowerCase().trim(),cur=noDia(firstTenant(r)?.name||'').toLowerCase().trim();return !reg||reg===cur?'ok':'changed'}
+function zstView(){const z=ui.zst,rooms=st.rooms.filter(r=>occ(r)&&inP(r.propId)).sort((a,b)=>String(a.name).localeCompare(String(b.name),'vi',{numeric:true}));
+ let ok=0,ch=0;const rows=rooms.map(r=>{const s=z?zstOf(r,z.map):'';if(s==='ok')ok++;if(s==='changed')ch++;const t=firstTenant(r),ph=telOk(t?.phone||'');
+  const pill=!z?'<span class="pill">Chưa kiểm tra</span>':s==='ok'?'<span class="pill c-g">Đã đăng ký</span>':s==='changed'?'<span class="pill c-r">Người ở đã đổi</span>':'<span class="pill c-o">Chưa đăng ký</span>';
+  return `<div class="hist"><div style="flex:1"><div class="b6">${esc(r.name)} · ${esc(t?.name||'—')}</div><div class="xs mut">${esc(pName(r.propId))}${ph?' · '+esc(t.phone):' · thiếu SĐT'}</div></div>${pill}${z&&s!=='ok'?`<button class="btn sm ol nw" data-act="zstInvite" data-id="${r.id}">Mời</button>`:''}${z&&s!=='none'?`<button class="btn sm ol nw" data-act="zstUnlink" data-id="${r.id}">Gỡ</button>`:''}</div>`}).join('');
+ return `<p class="sm mut">${z?`Cập nhật ${tsLbl(z.ts)} · <b>${ok}/${rooms.length}</b> phòng đã đăng ký${ch?` · <b class="rd">${ch}</b> phòng đổi người ở (khách mới cần đăng ký lại, khách cũ sẽ không nhận tin)`:''}`:'Bấm “Cập nhật từ Make” để xem khách nào đã nhắn bot thành công.'}</p>${ZST.err?`<div class="note e">${esc(ZST.err)}</div>`:''}
+ <button class="btn pri w" data-act="zstFetch" ${ZST.loading?'disabled':''}>${ZST.loading?'Đang hỏi Make…':ic('send')+' Cập nhật từ Make'}</button><div style="height:8px"></div>${rows||'<div class="empty">Không có phòng đang ở.</div>'}`}
+function gateOff(){if(!sec.gate&&sec.gateDone)return;sec.gate=false;sec.gateDone=true;saveSec();const g=document.getElementById('gate');if(g)g.remove();try{render()}catch(e){}}
+function gateShow(){if(!sec.gate||document.getElementById('gate'))return;let cid=gdCfg().cid||'';try{const m=/[#&]cid=([^&]+)/.exec(location.hash);if(m)cid=decodeURIComponent(m[1])}catch(e){}
+ const g=document.createElement('div');g.id='gate';g.innerHTML=`<div class="gbox"><div class="glogo">${ic('home')}</div><h1>Chào mừng đến Logimi</h1><p>Máy này chưa có dữ liệu. Kết nối Google Drive (cùng Gmail với máy chính) để tải toàn bộ dữ liệu về.</p><label class="fld"><span>OAuth Client ID</span><input class="in" id="gateCid" value="${esc(cid)}" placeholder="123456-abc.apps.googleusercontent.com" autocapitalize="off" autocorrect="off"></label><button class="btn pri w" data-act="gateGo">${ic('link')} Kết nối Google Drive</button><div class="gst" data-gd>${esc(gdText())}</div><button class="btn w" data-act="gateImp">${ic('up')} Nhập từ file JSON</button><button class="gl" data-act="gateSample">Xem thử bằng dữ liệu mẫu</button><p class="xs mut">Mẹo: ở máy chính, vào Menu › Đồng bộ Google Drive › Sao chép link cài máy khác, gửi link cho máy mới là xong, không cần gõ Client ID.</p></div>`;document.body.appendChild(g)}
+GDREADY=1;try{render()}catch(e){console.error(e)}gateShow();
+
+/* ---- Tự đồng bộ phòng lên Make khi đổi khách/hợp đồng ---- */
+function roomsPayload(){const V=a=>[...new Set(a.flatMap(x=>{x=String(x||'').trim().toLowerCase().replace(/\s+/g,' ');return x?[x,noDia(x)]:[]}))].join('|');
+ return st.rooms.filter(r=>occ(r)).map(r=>{const t=firstTenant(r),ph=telOk(t?.phone||''),pr=P(r.propId)||{},ts=(r.tenants||[]).filter(x=>x&&x.name&&!/chưa ghi tên/i.test(x.name));
+  const phs=[...new Set((r.tenants||[]).map(x=>telOk(x.phone||'')).filter(Boolean).flatMap(x=>[x,'84'+x.slice(1),x.slice(1)]))].join('|');
+  return {room_key:String(r.name||'').trim().toUpperCase(),room_name:r.name,property_name:pr.name||'',tenant_name:t?.name||'',phone_last4:ph?ph.slice(-4):'',names:V(ts.map(x=>x.name)),phones:phs,locs:V([pr.name,pr.addr])}})}
+var RSYNC={busy:false,fail:0};
+async function autoSyncRooms(force){try{if(!st||RSYNC.busy||window.claude)return;const a=st.settings.ai;if(a.mode!=='B'||!hookOk())return;if(!force&&Date.now()-RSYNC.fail<300000)return;
+ const rooms=roomsPayload(),h=JSON.stringify(rooms);if(!force&&sec.roomsHash===h)return;RSYNC.busy=true;
+ try{await postHook({message_type:'rooms_sync',source:'logimi',auto:true,count:rooms.length,rooms,timestamp:new Date().toISOString()});sec.roomsHash=h;saveSec();RSYNC.fail=0;if(force)toast('Đã đồng bộ '+rooms.length+' phòng')}catch(e){RSYNC.fail=Date.now()}finally{RSYNC.busy=false}}catch(e){RSYNC.busy=false}}
+setInterval(()=>{if(!document.hidden)autoSyncRooms()},30000);setTimeout(()=>autoSyncRooms(),5000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)autoSyncRooms()});
+
+/* ---- Khách báo đã chuyển khoản (ảnh) → xác nhận 1 chạm ---- */
+var CLM={loading:false,err:'',list:null,ts:0};
+function claimParse(txt){let o;try{o=JSON.parse(txt)}catch(e){throw new Error('Make chưa trả đúng định dạng. Hãy thêm nhánh zalo_paid_query theo hướng dẫn.')}
+ return String(o.claims||'').split('|').filter(Boolean).map(p=>{const a=p.split('~');return {room:(a[0]||'').trim().toUpperCase(),amount:+String(a[1]||'').replace(/\D/g,'')||0,at:a[2]||'',url:a[3]||''}})}
+function claimInv(r,amount){const l=st.invoices.filter(i=>i.roomId===r.id&&i.status==='unpaid').sort((a,b)=>String(a.month).localeCompare(b.month));return (amount&&l.find(i=>Math.round(i.total)===amount))||l[0]||null}
+function claimView(){const L=CLM.list;
+ const rows=(L||[]).map((c,k)=>{const r=st.rooms.find(x=>String(x.name||'').trim().toUpperCase()===c.room&&occ(x)),inv=r?claimInv(r,c.amount):null,t=r&&firstTenant(r);
+  const st2=!r?'<span class="pill c-r">Không thấy phòng</span>':!inv?'<span class="pill c-o">Không có HĐ chưa thu</span>':c.amount?(Math.round(inv.total)===c.amount?'<span class="pill c-g">Khớp số tiền</span>':'<span class="pill c-r">Lệch số tiền</span>'):'<span class="pill c-o">Chưa rõ số tiền</span>';
+  return `<div class="card" style="padding:12px;margin-bottom:8px"><div class="row" style="gap:8px"><div class="f"><div class="b6">${esc(r?r.name:c.room)} · ${esc(t?.name||'—')}</div><div class="xs mut">${esc(c.at||'')}${r?' · '+esc(pName(r.propId)):''}</div></div>${st2}</div>
+  <div class="sm" style="margin:6px 0">${inv?`HĐ tháng ${esc(mShort(inv.month))}: <b>${fmt(inv.total)}</b>`:''}${c.amount?` · khách ghi: <b>${fmt(c.amount)}</b>`:''}</div>
+  <div class="btns">${c.url?`<a class="btn sm ol" href="${esc(c.url)}" target="_blank" rel="noopener">${ic('doc')} Xem ảnh CK</a>`:''}<button class="btn sm pri" data-act="claimOk" data-k="${k}" ${inv?'':'disabled'}>${ic('check')} Đã nhận tiền</button><button class="btn sm ol" data-act="claimSkip" data-k="${k}">Bỏ qua</button></div></div>`}).join('');
+ return `<p class="sm mut">Khách gửi ảnh chuyển khoản vào bot sẽ hiện ở đây. Anh đối chiếu ảnh rồi bấm “Đã nhận tiền” để hóa đơn chuyển sang đã thanh toán.</p>${CLM.err?`<div class="note e">${esc(CLM.err)}</div>`:''}
+ <button class="btn pri w" data-act="claimFetch" ${CLM.loading?'disabled':''}>${CLM.loading?'Đang hỏi Make…':ic('send')+' Cập nhật từ Make'}</button><div style="height:8px"></div>${L?(rows||'<div class="empty">Chưa có khách nào báo chuyển khoản.</div>'):''}`}
+Object.assign(A,{claimOpen:()=>openSheet(()=>claimView(),'Khách báo đã chuyển khoản'),
+ claimFetch:async()=>{if(CLM.loading)return;CLM.loading=true;CLM.err='';refreshSheet();try{const res=await postHook({message_type:'zalo_paid_query',source:'logimi',timestamp:new Date().toISOString()},true);CLM.list=claimParse(res.body);CLM.ts=Date.now()}catch(x){CLM.err=x.message}finally{CLM.loading=false;refreshSheet()}},
+ claimSkip:async e=>{const c=CLM.list[+e.dataset.k];if(!c)return;CLM.list.splice(+e.dataset.k,1);refreshSheet();try{await postHook({message_type:'payment_ack',source:'logimi',room_key:c.room,confirmed:false,timestamp:new Date().toISOString()})}catch(x){}},
+ claimOk:async e=>{const c=CLM.list[+e.dataset.k];if(!c)return;const r=st.rooms.find(x=>String(x.name||'').trim().toUpperCase()===c.room&&occ(x)),inv=r&&claimInv(r,c.amount);if(!inv)return toast('Không có hóa đơn chưa thu');
+  inv.status='paid';inv.method='transfer';inv.paidDate=today();save();CLM.list.splice(+e.dataset.k,1);render();refreshSheet();toast('Đã ghi nhận thanh toán '+r.name);
+  try{await postHook({message_type:'payment_ack',source:'logimi',confirmed:true,room_key:c.room,month:inv.month,amount:Math.round(inv.total),tenant_name:firstTenant(r)?.name||'',content:`Đã nhận ${fmt(inv.total)} tiền phòng ${r.name} tháng ${mShort(inv.month)}. Cảm ơn bạn!`,timestamp:new Date().toISOString()})}catch(x){toast('Đã ghi nhận, nhưng chưa nhắn cảm ơn được: '+x.message)}},
+ zstUnlink:e=>{const r=Rm(e.dataset.id);confirmBox('Gỡ liên kết Zalo của phòng '+esc(r.name)+'? Khách phải đăng ký lại với bot.',async()=>{try{await postHook({message_type:'zalo_unlink',source:'logimi',room_key:zstKey(r),timestamp:new Date().toISOString()});if(ui.zst){delete ui.zst.map[zstKey(r)];saveUi()}toast('Đã gỡ liên kết')}catch(x){toast('Lỗi: '+x.message)}render()},'Gỡ liên kết')}});
 
 </script>
 </body>
