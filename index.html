@@ -258,8 +258,46 @@ textarea.in{min-height:96px;resize:vertical;line-height:1.45}
 .brief .k{display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px dashed var(--line);font-size:14px}.brief .k:last-of-type{border:0}
 .vch{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.vch button{border:1px solid var(--line);background:var(--soft);border-radius:999px;padding:4px 10px;font-size:12.5px;cursor:pointer;color:var(--o2);font-weight:600}
 .tg{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--os);color:var(--o2)}
+
+/* ---- Tinh chinh v3: so nho gon, it in dam, chi nhan manh cac con so TONG ---- */
+.brand{font-weight:700;font-size:19px}
+.mnav button{font-weight:600;font-size:14px}
+h2.sec{font-weight:600}
+.btn{font-weight:600}
+.it .t{font-weight:600}
+.shh h3{font-weight:700;font-size:17px}
+.b7{font-weight:600}
+.fin h1{font-size:19px;font-weight:600;letter-spacing:0}
+.big b{font-size:clamp(22px,6.6vw,28px);font-weight:700;letter-spacing:-.4px}
+.big span{font-size:14px;font-weight:500}
+.kv .v{font-size:clamp(14px,4.2vw,16px);font-weight:500;letter-spacing:0}
+.cnt .n{font-size:19px;font-weight:600}
+.todo .t{font-weight:600;font-size:14.5px}
+.rc .nm{font-weight:600;font-size:15px}
+.rc .pr{font-weight:500;font-size:13.5px;color:var(--ink)}
+.ivr .amt{font-weight:700;font-size:15px}
+.rcp .hd{font-weight:700;font-size:14.5px}
+.rcp .tot td{font-weight:700}
+.qg h3{font-weight:600;font-size:15px}
+.qg .n{font-weight:600}
+.sk .skn{font-weight:600}
+.bdg,.tg{font-weight:600}
+.stamp{font-weight:700}
+/* chong de chu */
+.rc>*,.ivr>*,.kv>*,.it>*,.todo>*{min-width:0}
+.rc .nm,.it .t,.todo .t{overflow-wrap:anywhere}
+.bn button{font-weight:500;font-size:11px;white-space:nowrap;padding:0 2px}
+.bn button.on{font-weight:600}
+h2.sec .btn.sm{white-space:nowrap;flex:none}
+h2.sec{align-items:center;gap:8px}
+/* Tinh chinh v4: khoi hoan von thang hang */
+.fin2{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:14px;row-gap:3px;align-items:baseline;margin-top:10px}
+.fin2 .r{text-align:right}
+.fin2 .fv{white-space:nowrap;font-weight:700;color:var(--ink);font-size:clamp(16px,4.8vw,19px);letter-spacing:-.2px}
+.fin2 .fv.big1{font-size:clamp(22px,6.6vw,28px);color:var(--g)}
 </style>
 <script>
+let AUTO={n:0,items:[],running:false,blocked:false};
 /* ===== Logimi — phần 1: tiện ích, QR, Excel, lưu trữ, dữ liệu mẫu, tính tiền ===== */
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -421,6 +459,7 @@ const PH=(()=>{let db=null;const mem=new Map();
   get:async id=>{if(mem.has(id))return mem.get(id);const r=await tx('readonly',s=>s&&s.get(id));if(r&&typeof r==='string'){mem.set(id,r);return r}return null},
   del:id=>{mem.delete(id);return tx('readwrite',s=>s&&s.delete(id))},
   all:async()=>{const out={};const keys=await tx('readonly',s=>s&&s.getAllKeys());for(const k of (Array.isArray(keys)?keys:[]))out[k]=await PH.get(k);for(const [k,v] of mem)out[k]=v;return out},
+  keys:async()=>{const k=await tx('readonly',s=>s&&s.getAllKeys());return [...new Set([...(Array.isArray(k)?k:[]),...mem.keys()])]},
   clear:()=>{mem.clear();return tx('readwrite',s=>s&&s.clear())}
  }})();
 async function fillPhotos(root=document){for(const im of root.querySelectorAll('img[data-ph]')){if(im.src&&im.src.startsWith('data:'))continue;const u=await PH.get(im.dataset.ph);if(u)im.src=u;else im.alt='Ảnh không còn trên máy này'}}
@@ -434,7 +473,9 @@ const RTYPE={collect:['Thu tiền nhà','--g'],maint:['Bảo trì','--s-mt'],ser
 function lsGet(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}}
 function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}
 let saveWarned=false;
-function save(){if(!lsSet(KEY,st)&&!saveWarned){saveWarned=true;toast('Không lưu được vào trình duyệt (bộ nhớ đầy hoặc bị chặn). Hãy xuất sao lưu JSON.')}}
+var GDQ=0,GDSIG='',GDREADY=0;const gdSigOf=()=>JSON.stringify(st,(k,v)=>k==='rev'?undefined:v);
+function save(){if(!GDQ){const sg=gdSigOf();if(GDSIG===''){GDSIG=sg;if(!st.rev)st.rev=Date.now()}else if(sg!==GDSIG){GDSIG=sg;st.rev=Date.now();if(GDREADY)gdChanged()}}
+ if(!lsSet(KEY,st)&&!saveWarned){saveWarned=true;toast('Không lưu được vào trình duyệt (bộ nhớ đầy hoặc bị chặn). Hãy xuất sao lưu JSON.')}}
 const saveUi=()=>lsSet(UIK,ui),saveSec=()=>lsSet(SECK,sec);
 
 function defSettings(){return {accounts:[{id:'a1',label:'Tài khoản chính',bank:'MB',acc:'0987654321',holder:'NGUYEN GIA BAO'}],defAcc:'a1',transferDefault:true,elec:4000,elecMode:'flat',tiers:'50:1984,100:2050,200:2380,300:2998,400:3350,:3460',water:100000,waterMode:'person',waterM3:18000,svc:0,veh:100000,freeVeh:1,dueDay:5,thanks:'Cảm ơn bạn!',spike:150,
@@ -781,11 +822,11 @@ function vCash(){const ym=ui.rm||'month';let h=`<div class="seg"><button class="
  h+=`<section class="card"><div class="row"><div class="b7 f" style="font-size:17px">Tổng hợp ${esc(mShort(m))}</div><button class="btn sm pri" data-act="exportMonth">${ic('down')} Xuất Excel</button></div>
  <div class="g2 kv" style="margin-top:12px"><div><div class="lbl">Tổng tiền phòng (HĐ)</div><div class="v g">${fmt(s.expected)}</div></div><div><div class="lbl">Đã thu</div><div class="v g">${fmt(s.collected)}</div></div><div><div class="lbl">Chưa thu</div><div class="v rd">${fmt(s.unpaid)}</div></div><div><div class="lbl">Tổng chi phí</div><div class="v bl">${fmt(s.cost.total)}</div></div></div>
  <div class="sm mut" style="margin:8px 0 10px">Gồm cọc thu ${fmt(s.depIn)}, đã trừ hoàn cọc ${fmt(s.depOut)}${s.est?` · ${fmt(s.est)} là ước tính các phòng chưa lập hóa đơn`:''}</div><hr style="border:0;border-top:1px solid var(--line)">
- <div class="row" style="align-items:flex-end;margin-top:8px"><div class="f"><div class="lbl">Sau khi trừ chi phí</div><div class="big" style="margin:0"><b style="${s.profit<0?'color:var(--r)':''}">${fmt(s.profit)}</b></div></div><div class="right"><div class="lbl">Tổng hoàn vốn (lũy kế)</div><div class="b7" style="font-size:19px">${fmt(cu.sum)}</div>${cu.invest?`<div class="xs mut">${(cu.sum/cu.invest*100).toFixed(1)}% vốn</div>`:''}</div></div></section>
+ <div class="fin2"><div class="lbl">Sau khi trừ chi phí</div><div class="lbl r">Tổng hoàn vốn (lũy kế)</div><div class="fv big1" style="${s.profit<0?'color:var(--r)':''}">${fmt(s.profit)}</div><div class="fv r">${fmt(cu.sum)}</div><div></div>${cu.invest?`<div class="xs mut r">${(cu.sum/cu.invest*100).toFixed(1)}% vốn</div>`:'<div></div>'}</div></section>
  <h2 class="sec">Bill điện, nước đã trả</h2><section class="card" style="padding:2px 14px">${['elec','water'].map(k=>{const a=L.bills.filter(e=>e.cat===k);return a.length?a.map(e=>line(CATS[k]+(ui.pid==='all'?' · '+pName(e.propId):''),fmt(e.amount),{ic:k==='elec'?'bolt':'drop',col:k==='elec'?'--s-leave':'--b',act:'expForm',id:e.id,sub:e.name})).join(''):line(CATS[k],'<span class="mut">Chưa nhập</span>',{ic:k==='elec'?'bolt':'drop',col:k==='elec'?'--s-leave':'--b',act:'expForm',c:k})}).join('')}</section>
  <h2 class="sec">Chi phí cố định <span class="r">sửa trong Quản lý cơ sở</span></h2><section class="card" style="padding:2px 14px">${L.fixed.length?L.fixed.map(f=>line(f.name+(ui.pid==='all'?' · '+pName(f.propId):''),fmt(f.amount),{ic:f.cat==='rent'?'house':f.cat==='internet'?'link':'trash',act:'propForm',id:f.propId,sub:f.day?'Thanh toán ngày '+f.day:''})).join(''):'<div class="empty">Chưa có chi phí cố định.</div>'}</section>
  ${L.support.length?`<h2 class="sec">Hỗ trợ / giảm trừ</h2><section class="card" style="padding:2px 14px">${L.support.map(f=>line(f.name+(ui.pid==='all'?' · '+pName(f.propId):''),'−'+fmt(f.amount),{ic:'spark',col:'--g',cls:'g',act:f.fx?'propForm':'expForm',id:f.fx?f.propId:f.id})).join('')}</section>`:''}
- <h2 class="sec">Chi phí khác & bảo trì</h2><section class="card" style="padding:2px 14px">${L.other.length?L.other.map(e=>line(e.name+(ui.pid==='all'?' · '+pName(e.propId):''),fmt(e.amount),{ic:'wrench',col:'--s-mt',act:e.mt?'room':'expForm',id:e.mt?e.roomId:e.id,sub:e.mt?'':CATS[e.cat]})).join(''):'<div class="empty">Không có.</div>'}</section>
+ <h2 class="sec">Chi phí khác & bảo trì</h2><section class="card" style="padding:2px 14px">${L.other.length?L.other.map(e=>line(e.name+(ui.pid==='all'?' · '+pName(e.propId):''),fmt(e.amount),{ic:'wrench',col:'--s-mt',act:e.mt?'room':'expForm',id:e.mt?e.roomId:e.id,sub:e.mt?'':(e.tag||CATS[e.cat])})).join(''):'<div class="empty">Không có.</div>'}</section>
  <h2 class="sec">Tiền cọc trong tháng</h2><section class="card" style="padding:2px 14px">${st.deposits.filter(d=>d.month===m&&inP(d.propId)).map(d=>line(d.note||'Tiền cọc',(d.type==='out'?'−':'+')+fmt(d.amount),{ic:'shield',col:d.type==='out'?'--r':'--g',act:'depForm',id:d.id,sub:d.type==='out'?'Hoàn cọc':'Thu cọc'})).join('')||'<div class="empty">Không có giao dịch cọc.</div>'}<button class="btn sm ol w" data-act="depForm" style="margin:6px 0 10px">${ic('plus')} Ghi nhận cọc / hoàn cọc</button></section>`;return h}
 function events(m){const ev=[],[y,mo]=m.split('-').map(Number),last=new Date(y,mo,0).getDate();
  const add=(d,type,title,sub,key,act,id)=>{if(d<1||d>last)return;const date=m+'-'+pad(d);ev.push({date,type,title,sub,key:key+'@'+date,act,id})};
@@ -826,7 +867,7 @@ ${menuPrices(s)}
  <h2 class="sec">Trợ lý AI & tự động hóa</h2><section class="card" style="padding:2px 14px">${line('Tài khoản Zalo trợ lý ảo',A.mode==='B'?'Webhook':'1 chạm',{ic:'chat',col:'--o2',act:'zaloForm',sub:`${A.zaloName} · Chế độ ${A.mode==='B'?'B – Tự động qua Webhook':'A – Bán tự động'}`})}${line('AI Vision (Claude)',ENG[e],{ic:'spark',col:'--o2',act:'aiForm',sub:'Quét công tơ điện/nước và CCCD/VNeID'})}${line('Quy tắc nhắc tự động',autoCfg().on?'Bật':'Tắt',{ic:'clock',col:'--o2',act:'autoForm',sub:'Lịch nhắc hóa đơn, quá hạn, cảm ơn, hợp đồng'})}${line('Mẫu tin nhắn','Tùy chỉnh',{ic:'edit',col:'--o2',act:'tplForm',sub:'Chỉnh nội dung từng loại tin, chữ ký'})}${line('Soạn thông báo dịch vụ','',{ic:'wrench',col:'--b',act:'noticeForm'})}${line('Mở Trợ lý AI nhắc khách','',{ic:'send',col:'--o2',act:'openAI'})}</section>
  <h2 class="sec">Cơ sở · ${st.props.length}</h2><section class="card" style="padding:2px 14px">${st.props.map(p=>line(p.name,st.rooms.filter(r=>r.propId===p.id).length+' phòng',{ic:'house',act:'propForm',id:p.id,sub:p.addr})).join('')}<button class="btn sm ol w" data-act="propForm" style="margin:8px 0 12px">${ic('plus')} Thêm cơ sở</button></section>
  <h2 class="sec">Hồ sơ & khai báo</h2><section class="card" style="padding:2px 14px">${line('Xuất danh sách khai báo lưu trú','',{ic:'id',act:'residence',sub:'Bảng nhân khẩu từng cơ sở, xuất Excel'})}</section>
- <h2 class="sec">Sao lưu dữ liệu</h2><section class="card"><p class="sm mut" style="margin:0 0 10px">Dữ liệu lưu trong trình duyệt này (localStorage, ảnh trong IndexedDB). Hãy xuất sao lưu định kỳ. API key và webhook không nằm trong tệp sao lưu.</p>
+ ${menuDrive()}<h2 class="sec">Sao lưu dữ liệu</h2><section class="card"><p class="sm mut" style="margin:0 0 10px">Dữ liệu lưu trong trình duyệt này (localStorage, ảnh trong IndexedDB). Hãy xuất sao lưu định kỳ. API key và webhook không nằm trong tệp sao lưu.</p>
  <div class="btns"><button class="btn pri" data-act="exportJson">${ic('down')} Xuất JSON</button><button class="btn" data-act="importJson">${ic('up')} Nhập JSON</button></div>
  <div class="btns" style="margin-top:8px"><button class="btn ol" data-act="resetSample">Dữ liệu mẫu</button><button class="btn dan" data-act="wipeAll">${ic('trash')} Xóa hết</button></div></section>
  <p class="xs mut" style="text-align:center;margin:18px 0">Logimi 1.0 · Quản lý chuỗi nhà trọ & căn hộ</p>`}
@@ -864,7 +905,7 @@ function confirmBox(text,yes,label='Xác nhận',danger=true){PEND=yes;openSheet
 async function copyText(t){try{await navigator.clipboard.writeText(t);toast('Đã sao chép');return true}catch(e){const ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(x){}ta.remove();toast(ok?'Đã sao chép':'Không sao chép được, hãy chọn và sao chép thủ công');return ok}}
 const F=(label,inner,cls='')=>`<label class="fld ${cls}"><span>${label}</span>${inner}</label>`;
 const I=(name,val,o={})=>`<input class="in" name="${name}" ${o.id?`id="${o.id}"`:''} type="${o.type||'text'}" value="${esc(val??'')}" ${o.ph?`placeholder="${esc(o.ph)}"`:''} ${o.req?'required':''} ${o.min!=null?`min="${o.min}"`:''} ${o.step?`step="${o.step}"`:''} ${o.mode?`inputmode="${o.mode}"`:''} ${o.ro?'readonly':''} ${o.extra||''}>`;
-const SEL=(name,opts,val,o={})=>`<select class="in" name="${name}" ${o.id?`id="${o.id}"`:''}>${opts.map(([v,l])=>`<option value="${esc(v)}" ${String(v)===String(val)?'selected':''}>${esc(l)}</option>`).join('')}</select>`;
+const SEL=(name,opts,val,o={})=>`<select class="in" name="${name}" ${o.id?`id="${o.id}"`:''} ${o.extra||''}>${opts.map(([v,l])=>`<option value="${esc(v)}" ${String(v)===String(val)?'selected':''}>${esc(l)}</option>`).join('')}</select>`;
 const OPTS=(name,opts,val)=>`<div class="opts">${opts.map(([v,l])=>`<label><input type="radio" name="${name}" value="${esc(v)}" ${String(v)===String(val)?'checked':''}><span>${esc(l)}</span></label>`).join('')}</div>`;
 const money=v=>+String(v??'').replace(/[^\d-]/g,'')||0;
 const propOpts=()=>st.props.map(p=>[p.id,p.name]);
@@ -1070,7 +1111,7 @@ function resData(){const sel=window.__RES;return st.props.filter(p=>sel==='all'|
 function exportMonth(){const m=ui.month,s=mstat(m),L=s.cost.L,scope=ui.pid==='all'?'Tất cả cơ sở':pName(ui.pid);
  const sum1=[['Mục','Số tiền (đ)'],['Phạm vi',scope],['Tháng',mShort(m)],['Tổng tiền phòng (HĐ)',s.expected],['Đã thu',s.collected],['Chưa thu',s.unpaid],['Tiền cọc thu',s.depIn],['Hoàn cọc',s.depOut],['Bill điện, nước',s.cost.bills],['Chi phí cố định',s.cost.fixed],['Chi phí khác & bảo trì',s.cost.other],['Hỗ trợ / giảm trừ',-s.cost.support],['Tổng chi phí',s.cost.total],['Sau khi trừ chi phí',s.profit],['Tổng hoàn vốn (lũy kế)',cumul(m).sum]];
  const iv=[['Cơ sở','Phòng','Khách','Tháng','Tiền phòng','Điện (kWh)','Tổng','Trạng thái','Ngày thu','Hình thức']].concat(s.inv.map(i=>{const r=Rm(i.roomId);return [pName(i.propId),r?.name||'',firstTenant(r)?.name||'',mShort(i.month),i.items.find(x=>x.name==='Tiền phòng')?.amount||0,i.elecNew-i.elecOld,i.total,i.status==='paid'?'Đã thu':i.status==='family'?'Gia đình':'Chưa thu',dLbl(i.paidDate),i.status==='paid'?(i.method==='cash'?'Tiền mặt':'Chuyển khoản'):'']}),s.todo.map(r=>[pName(r.propId),r.name,firstTenant(r)?.name||'',mShort(m),r.price,'',estimate(r),'Chưa lập (ước tính)','','']));
- const ex=[['Nhóm','Tên','Cơ sở','Số tiền']].concat(L.bills.map(e=>[CATS[e.cat],e.name,pName(e.propId),e.amount]),L.fixed.map(e=>['Cố định',e.name,pName(e.propId),+e.amount]),L.other.map(e=>['Khác',e.name,pName(e.propId),+e.amount]),L.support.map(e=>['Giảm trừ',e.name,pName(e.propId),-e.amount]));
+ const ex=[['Nhóm','Tên','Cơ sở','Số tiền']].concat(L.bills.map(e=>[e.tag||CATS[e.cat],e.name,pName(e.propId),e.amount]),L.fixed.map(e=>['Cố định',e.name,pName(e.propId),+e.amount]),L.other.map(e=>['Khác',e.name,pName(e.propId),+e.amount]),L.support.map(e=>['Giảm trừ',e.name,pName(e.propId),-e.amount]));
  saveFile(`Logimi-bao-cao-${m}.xlsx`,xlsx([{name:'Tổng hợp '+mShort(m).replace('/','-'),rows:sum1,cols:[30,18]},{name:'Hóa đơn',rows:iv,cols:[22,8,22,9,13,10,13,18,12,14]},{name:'Chi phí',rows:ex,cols:[14,36,22,14]}]))}
 function exportYear(){const y=ui.month.slice(0,4),rows=[['Tháng','Tổng tiền phòng (HĐ)','Đã thu','Chưa thu','Tiền cọc','Bill điện nước','Cố định','Khác & bảo trì','Giảm trừ','Tổng chi phí','Sau chi phí']];
  for(let i=1;i<=12;i++){const m=y+'-'+pad(i),s=mstat(m);rows.push([mShort(m),s.expected,s.collected,s.unpaid,s.depIn-s.depOut,s.cost.bills,s.cost.fixed,s.cost.other,-s.cost.support,s.cost.total,s.profit])}
@@ -1078,7 +1119,8 @@ function exportYear(){const y=ui.month.slice(0,4),rows=[['Tháng','Tổng tiền
  saveFile(`Logimi-bao-cao-nam-${y}.xlsx`,xlsx([{name:'Năm '+y,rows,cols:[10,18,14,14,12,14,12,14,12,14,14]}]))}
 
 /* ---------- Các biểu mẫu khác ---------- */
-function expForm(id,cat){const e=id?st.expenses.find(x=>x.id===id):null,pid=e?.propId||(ui.pid!=='all'?ui.pid:st.props[0]?.id);openSheet(()=>`<form data-f="saveExp" data-id="${id||''}">${F('Cơ sở',SEL('propId',propOpts(),pid))}<div class="g2">${F('Tháng',I('month',e?.month||ui.month,{type:'month',req:1}))}${F('Loại',SEL('cat',Object.entries(CATS),e?.cat||cat||'other'))}</div>
+function customTags(){return [...new Set((st.expenses||[]).map(e=>e.tag).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'vi'))}
+function expForm(id,cat){const e=id?st.expenses.find(x=>x.id===id):null,pid=e?.propId||(ui.pid!=='all'?ui.pid:st.props[0]?.id);openSheet(()=>`<form data-f="saveExp" data-id="${id||''}">${F('Cơ sở',SEL('propId',propOpts(),pid))}<div class="g2">${F('Tháng',I('month',e?.month||ui.month,{type:'month',req:1}))}${F('Loại',SEL('cat',[...Object.entries(CATS),...customTags().map(t=>['c:'+t,t]),['__new','＋ Tạo khoản chi mới…']],e?.tag?'c:'+e.tag:(e?.cat||cat||'other'),{extra:'onchange="var x=this.form.querySelector(\'.newcat\');x.style.display=this.value===\'__new\'?\'\':\'none\';if(this.value===\'__new\')x.querySelector(\'input\').focus()"'}))}</div><div class="newcat" style="display:none">${F('Tên khoản chi mới',I('newcat','',{ph:'Ví dụ: Vệ sinh, Thuế, Mua sắm'}))}</div>
  ${F('Diễn giải',I('name',e?.name||'',{ph:'Tiền điện EVN kỳ 12'}))}${F('Số tiền',I('amount',e?.amount??'',{mode:'numeric',req:1}))}<button class="btn pri w">${ic('check')} Lưu</button>${id?`<button type="button" class="btn dan w" style="margin-top:8px" data-act="delExp" data-id="${id}">${ic('trash')} Xóa</button>`:''}</form>`,id?'Sửa chi phí':'Thêm chi phí')}
 function depForm(id){const d=id?st.deposits.find(x=>x.id===id):null;const rooms=st.rooms.filter(r=>inP(r.propId)).sort(byRoom);openSheet(()=>`<form data-f="saveDep" data-id="${id||''}">${F('Loại',OPTS('type',[['in','Thu cọc'],['out','Hoàn cọc']],d?.type||'in'))}
  <div style="height:10px"></div>${F('Phòng',SEL('roomId',rooms.map(r=>[r.id,pName(r.propId)+' · '+r.name]),d?.roomId))}<div class="g2">${F('Tháng',I('month',d?.month||ui.month,{type:'month'}))}${F('Số tiền',I('amount',d?.amount??'',{mode:'numeric',req:1}))}</div>${F('Ghi chú',I('note',d?.note))}
@@ -1108,7 +1150,7 @@ function zaloForm(){const A=st.settings.ai;openSheet(()=>`<form data-f="saveZalo
  ${F('Webhook URL',I('webhook',sec.webhook||'',{type:'url',ph:'https://n8n.your-domain.com/webhook/logimi'}))}<div class="g2">${F('API Key (gửi ở Authorization: Bearer)',I('hookKey',sec.hookKey||'',{type:'password'}))}${F('Secret ký HMAC-SHA256',I('hookSecret',sec.hookSecret||'',{type:'password'}))}</div>
  <div class="g2">${F('Nhắc trước hạn (ngày)',I('upDays',A.upDays,{type:'number',min:0}))}${F('Cảnh báo HĐ trước (ngày)',I('contractDays',A.contractDays,{type:'number',min:1}))}</div>${F('Tông giọng mặc định',SEL('tone',Object.entries(TONES),A.tone))}
  ${window.claude?'<div class="note w">Đang mở trong trình xem Claude: trang bị chặn gọi ra ngoài nên Webhook sẽ báo lỗi. Tải file HTML về và mở bằng trình duyệt / tự host để dùng chế độ B.</div>':''}
- <div class="btns"><button type="button" class="btn" data-act="hookTest">${ic('send')} Gửi thử</button><button class="btn pri">${ic('check')} Lưu</button></div><div id="hookRes"></div>
+ <div class="btns"><button type="button" class="btn" data-act="hookTest">${ic('send')} Gửi thử</button><button type="button" class="btn" data-act="hookRooms">${ic('send')} Đồng bộ danh sách phòng</button><button class="btn pri">${ic('check')} Lưu</button></div><div id="hookRes"></div>
  <details style="margin-top:12px"><summary class="sm b6" style="cursor:pointer">Mẫu payload JSON</summary><pre class="xs" style="white-space:pre-wrap;background:var(--soft);padding:10px;border-radius:10px">${esc(JSON.stringify({room_id:'r…',room_name:'L1',property_id:'hm',property_name:'Nhà trọ Hoa Mai',tenant_name:'Trần Tuấn Phát',phone:'0912555840',message_type:'payment_overdue',tone:'pro',content:'Kính gửi anh/chị…',amount:4540000,qr_data:'000201010212…6304ABCD',invoice_id:'i…',invoice_month:'2026-12',due_date:'2026-12-05',timestamp:'2026-12-09T01:30:00.000Z'},null,2))}</pre><p class="xs mut">Header: Content-Type: application/json, X-Logimi-Event, Authorization: Bearer &lt;API Key&gt;, X-Logimi-Signature: sha256=&lt;HMAC của body&gt;.</p></details></form>`,'Trợ lý Zalo')}
 function aiForm(){openSheet(()=>`<form data-f="saveAi"><div class="lbl b6">Bộ máy AI Vision</div>${OPTS('engine',[['auto','Tự động'],['claude','Claude trong ứng dụng'],['api','Claude API (key riêng)'],['demo','Demo giả lập']],sec.engine||'auto')}
  <div class="note" style="margin-top:10px">Đang dùng: <b>${ENG[engine(true)]}</b>.<br>• <b>Claude trong ứng dụng</b>: chạy khi mở Logimi trong Claude, không cần key, dùng hạn mức tài khoản Claude của người xem${SAMPLE?(SAMPLE_IMG?' — sẵn sàng.':' — trình xem này không gửi ảnh được.'):' — không khả dụng ở đây.'}<br>• <b>Claude API</b>: gọi thẳng api.anthropic.com bằng key riêng; chỉ chạy khi tự host file HTML (trình xem Claude chặn kết nối ngoài).<br>• <b>Demo</b>: kết quả giả lập để thử quy trình.</div>
@@ -1155,7 +1197,7 @@ const FORMS={
   if(st.settings.waterMode==='meter'&&r.status!=='family'){if(inp.waterNew==='')return toast('Nhập chỉ số nước mới');if(inp.waterNew<inp.waterOld)return toast('Số nước mới nhỏ hơn số cũ')}
   try{inp.scan=d.scan?JSON.parse(d.scan):undefined}catch(e){}const inv=buildInv(st,r,m,inp,old||undefined);if(!old){inv.due=dueFor(r,m,inv.created);st.invoices.push(inv)}SH.pop();save();render();invView(inv.id);toast(old?'Đã cập nhật hóa đơn':'Đã lập hóa đơn')},
  payInv(d,f){const inv=Iv(f.dataset.id);inv.status='paid';inv.method=d.method;inv.paidDate=d.date||today();SH.pop();done('Đã đánh dấu thanh toán')},
- saveExp(d,f){const id=f.dataset.id,o={propId:d.propId,month:d.month,cat:d.cat,name:d.name.trim()||CATS[d.cat],amount:money(d.amount)};if(!o.amount)return toast('Nhập số tiền');if(id)Object.assign(st.expenses.find(x=>x.id===id),o);else st.expenses.push({id:uid(),...o});SH.pop();done('Đã lưu chi phí')},
+ saveExp(d,f){const id=f.dataset.id;let cat=d.cat,tag='';if(cat==='__new'){tag=(d.newcat||'').trim().slice(0,40);if(!tag)return toast('Nhập tên khoản chi mới');cat='other'}else if(cat.startsWith('c:')){tag=cat.slice(2);cat='other'}const o={propId:d.propId,month:d.month,cat,tag,name:d.name.trim()||tag||CATS[cat],amount:money(d.amount)};if(!o.amount)return toast('Nhập số tiền');if(id)Object.assign(st.expenses.find(x=>x.id===id),o);else st.expenses.push({id:uid(),...o});SH.pop();done('Đã lưu chi phí')},
  saveDep(d,f){const id=f.dataset.id,r=Rm(d.roomId),o={type:d.type,roomId:d.roomId,propId:r?.propId,month:d.month,amount:money(d.amount),note:d.note.trim()||(d.type==='out'?'Hoàn cọc ':'Cọc ')+(r?.name||'')};if(!o.amount)return toast('Nhập số tiền');if(id)Object.assign(st.deposits.find(x=>x.id===id),o);else st.deposits.push({id:uid(),...o});SH.pop();done('Đã lưu')},
  saveRem(d,f){const id=f.dataset.id,o={title:d.title.trim(),type:d.type,propId:d.propId,date:d.date,repeat:d.repeat,every:Math.max(1,+d.every||1)};if(id)Object.assign(st.reminders.find(x=>x.id===id),o);else st.reminders.push({id:uid(),...o});ui.cd=d.date;if(d.date.slice(0,7)!==ui.month)ui.month=d.date.slice(0,7);SH.pop();done('Đã lưu nhắc việc')},
  saveAcc(d,f){const id=f.dataset.id,s=st.settings,o={label:d.label.trim(),bank:d.bank,acc:d.acc.replace(/\s/g,''),holder:noDia(d.holder).toUpperCase().trim()};if(!o.acc)return toast('Nhập số tài khoản');let a;if(id){a=accById(id);Object.assign(a,o)}else{a={id:'a'+uid(),...o};s.accounts.push(a)}if(d.makeDef)s.defAcc=a.id;const asg=new Set();st.props.forEach(p=>{if(d['pr_'+p.id]){p.accId=a.id;asg.add(p.id)}else if(p.accId===a.id)p.accId=''});
@@ -1222,6 +1264,9 @@ const A={
  noticeForm:()=>noticeForm(),aiMode:e=>{st.settings.ai.mode=e.dataset.v;save();render()},tone:e=>{ui.tone=e.dataset.v;saveUi();render()},
  hookTest:async e=>{const f=e.closest('form'),box=f.querySelector('#hookRes'),bak={...sec};sec.webhook=f.elements.webhook.value.trim();sec.hookKey=f.elements.hookKey.value;sec.hookSecret=f.elements.hookSecret.value;e.disabled=true;box.innerHTML='<div class="note"><span class="row"><span class="spin"></span> Đang gửi thử…</span></div>';
   try{const r=await postHook({message_type:'test',content:'Logimi kiểm tra kết nối webhook',room_id:'',tenant_name:'',phone:'',amount:0,qr_data:'',timestamp:new Date().toISOString()});box.innerHTML=`<div class="note ok">Thành công · HTTP ${r.code}${r.body?'<br><code>'+esc(r.body)+'</code>':''}</div>`}catch(x){box.innerHTML=`<div class="note e">Thất bại: ${esc(x.message)}</div>`}finally{Object.assign(sec,bak);e.disabled=false}},
+ hookRooms:async e=>{const f=e.closest('form'),box=f.querySelector('#hookRes'),bak={...sec};sec.webhook=f.elements.webhook.value.trim();sec.hookKey=f.elements.hookKey.value;sec.hookSecret=f.elements.hookSecret.value;e.disabled=true;box.innerHTML='<div class="note"><span class="row"><span class="spin"></span> Đang đồng bộ danh sách phòng…</span></div>';
+  try{const rooms=st.rooms.filter(r=>occ(r)).map(r=>{const t=firstTenant(r),ph=telOk(t?.phone||'');return {room_name:r.name,property_name:(P(r.propId)||{}).name||'',tenant_name:t?.name||'',phone_last4:ph?ph.slice(-4):''}});
+   const res=await postHook({message_type:'rooms_sync',source:'logimi',count:rooms.length,rooms,timestamp:new Date().toISOString()});box.innerHTML=`<div class="note ok">Đã gửi ${rooms.length} phòng đang ở · HTTP ${res.code}</div>`}catch(x){box.innerHTML=`<div class="note e">Thất bại: ${esc(x.message)}</div>`}finally{Object.assign(sec,bak);e.disabled=false}},
  aiTest:async e=>{const f=e.closest('form'),box=f.querySelector('#aiRes'),bak={...sec};sec.engine=f.querySelector('[name=engine]:checked')?.value||'auto';sec.apiKey=f.elements.apiKey.value.trim();sec.model=f.elements.model.value.trim();const en=engine(false);
   if(en==='demo'){box.innerHTML='<div class="note w">Chế độ Demo: không gọi AI thật.</div>';Object.assign(sec,bak);return}e.disabled=true;box.innerHTML=`<div class="note"><span class="row"><span class="spin"></span> Đang thử ${ENG[en]}…</span></div>`;
   try{const t=await aiText('Trả lời đúng một từ: OK');box.innerHTML=`<div class="note ok">Kết nối được ${ENG[en]} · phản hồi: “${esc((t||'').slice(0,40))}”</div>`}catch(x){box.innerHTML=`<div class="note e">${esc(x.message)}</div>`}finally{Object.assign(sec,bak);e.disabled=false}},
@@ -1243,7 +1288,7 @@ const A={
   confirmBox(`Thay dữ liệu hiện tại bằng tệp sao lưu (${data.props.length} cơ sở, ${data.rooms.length} phòng)?`,async()=>{st=migrate(data);if(o.photos)for(const [k,v] of Object.entries(o.photos))if(typeof v==='string'&&v.startsWith('data:image'))await PH.put(k,v);ui.pid='all';saveUi();SH=[];done('Đã nhập dữ liệu')},'Nhập',false)}
   catch(x){box.innerHTML=`<div class="note e">Lỗi: ${esc(x.message)}</div>`}},
  resetSample:()=>confirmBox('Thay toàn bộ dữ liệu bằng dữ liệu mẫu?',()=>{st=seed();ui.pid='all';saveUi();SH=[];done('Đã nạp dữ liệu mẫu')},'Nạp mẫu'),
- wipeAll:()=>confirmBox('Xóa toàn bộ dữ liệu (cơ sở, phòng, hóa đơn, ảnh)? Hãy xuất sao lưu trước.',()=>{st=migrate({props:[],rooms:[]});PH.clear();ui.pid='all';saveUi();SH=[];done('Đã xóa toàn bộ')},'Xóa hết'),
+ wipeAll:()=>confirmBox('Xóa toàn bộ dữ liệu (cơ sở, phòng, hóa đơn, ảnh)? Nếu đang bật đồng bộ Google Drive, bản trên Drive cũng bị ghi đè. Hãy xuất sao lưu trước.',()=>{st=migrate({props:[],rooms:[]});PH.clear();ui.pid='all';saveUi();SH=[];done('Đã xóa toàn bộ')},'Xóa hết'),
 };
 
 /* ---------- Sự kiện ---------- */
@@ -1302,7 +1347,7 @@ const SENT=['ok','opened','manual'];
 const AUTO_DEF={on:true,newInv:true,preDays:3,dueDay0:true,steps:'1,3,7,15',repeat:7,thanks:true,contract:true,quiet:true,qFrom:21,qTo:7,max:30,autoSend:false};
 const autoCfg=()=>Object.assign({},AUTO_DEF,(st&&st.settings.ai.auto)||{});
 const hookOk=()=>/^https:\/\//i.test((sec.webhook||'').trim())&&!window.claude;
-let AUTO={n:0,items:[],running:false,blocked:false};
+/* AUTO khai báo ở a1.js */
 
 /* ---------- Tông giọng thông minh ---------- */
 function toneFor(it,tone){if(tone&&tone!=='auto')return tone;
@@ -1484,6 +1529,127 @@ Object.assign(A,{noticeForm:()=>noticeForm(),
 
 /* ---------- Khởi động trợ lý ---------- */
 (function(){const A=st.settings.ai;if(!A.v2){A.v2=1;A.tone='auto';ui.tone='auto';save();saveUi()}setTimeout(()=>{try{autoRefresh();autoTick()}catch(e){console.error(e)}},1200)})();
+
+/* ---------- Đồng bộ Google Drive ---------- */
+const GD_FILE='Logimi - dữ liệu.json',GD_PH='Logimi - ảnh.json',GD_SCOPE='https://www.googleapis.com/auth/drive.file';
+const GD={tok:'',exp:0,client:null,cid:'',cb:null,eb:null,busy:false,pending:false,timer:null,state:'idle',msg:'',conflict:false,remote:null};
+function gdCfg(){sec.gd=Object.assign({cid:'',on:false,base:0,fileId:'',phHash:'',last:0,who:''},sec.gd||{});return sec.gd}
+const gdOn=()=>{const c=gdCfg();return !!(c.on&&c.cid)};
+const gdHm=t=>new Date(t).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'});
+const gdWhen=t=>{try{return new Date(t).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit',year:'numeric'})}catch(e){return ''}};
+function gdText(){const c=gdCfg();if(!gdOn())return 'Chưa kết nối';
+ switch(GD.state){case 'sync':return 'Đang đồng bộ…';case 'ok':return 'Đã đồng bộ '+gdHm(c.last);case 'need':return 'Cần đăng nhập lại';case 'conflict':return 'Cần chọn bản dữ liệu';case 'err':return GD.msg||'Lỗi đồng bộ';default:return c.last?'Lần cuối '+gdHm(c.last):'Chờ đồng bộ'}}
+function gdColor(){return {ok:'var(--g)',need:'var(--o2)',conflict:'var(--o2)',err:'#C0392B'}[GD.state]||'var(--mut)'}
+function gdPaint(){document.querySelectorAll('[data-gd]').forEach(el=>{el.textContent=gdText();el.style.color=gdColor()})}
+function gdSet(s,m){GD.state=s;GD.msg=m||'';try{gdPaint()}catch(e){}}
+function gdFail(e){console.warn('Drive',e);if(e&&e.need)return gdSet('need');
+ const m=String((e&&e.message)||e||'');gdSet('err',/Failed to fetch|NetworkError|Load failed/i.test(m)?'Không có mạng hoặc bị chặn':m.slice(0,80))}
+
+function gdLoadLib(){return new Promise((res,rej)=>{if(window.google&&google.accounts&&google.accounts.oauth2)return res();
+ const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=()=>res();
+ s.onerror=()=>rej(new Error('Không tải được thư viện đăng nhập Google'));document.head.appendChild(s)})}
+function gdToken(it){const c=gdCfg();
+ if(GD.tok&&Date.now()<GD.exp-60000)return Promise.resolve(GD.tok);
+ return gdLoadLib().then(()=>new Promise((res,rej)=>{
+  const tm=setTimeout(()=>rej(Object.assign(new Error('Cần đăng nhập lại Google'),{need:true})),it?120000:12000);
+  try{
+   if(!GD.client||GD.cid!==c.cid){GD.cid=c.cid;GD.client=google.accounts.oauth2.initTokenClient({client_id:c.cid,scope:GD_SCOPE,callback:r=>GD.cb&&GD.cb(r),error_callback:e=>GD.eb&&GD.eb(e)})}
+   GD.cb=r=>{clearTimeout(tm);if(r&&r.access_token){GD.tok=r.access_token;GD.exp=Date.now()+(+r.expires_in||3600)*1000;res(GD.tok)}else rej(Object.assign(new Error((r&&(r.error_description||r.error))||'Google từ chối đăng nhập'),{need:true}))};
+   GD.eb=e=>{clearTimeout(tm);rej(Object.assign(new Error(e&&e.type==='popup_closed'?'Bạn đã đóng cửa sổ đăng nhập':'Không mở được cửa sổ đăng nhập Google'),{need:true}))};
+   GD.client.requestAccessToken({prompt:it&&!c.who?'consent':''});
+  }catch(e){clearTimeout(tm);rej(e)}}))}
+async function gdApi(url,opt,it){const tk=await gdToken(it);opt=opt||{};
+ const r=await fetch(url,Object.assign({},opt,{headers:Object.assign({Authorization:'Bearer '+tk},opt.headers||{})}));
+ if(r.status===401){GD.tok='';GD.exp=0;throw Object.assign(new Error('Phiên Google hết hạn'),{need:true})}
+ if(!r.ok){let m='';try{m=(await r.json()).error.message}catch(e){}if(r.status===403&&/not been used|disabled/i.test(m))m='Chưa bật Google Drive API trong dự án';throw new Error('Drive '+r.status+(m?': '+m:''))}
+ return r}
+async function gdFind(name,it){const q=encodeURIComponent(`name='${name.replace(/'/g,"\\'")}' and trashed=false`);
+ const r=await gdApi(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=${encodeURIComponent('files(id,modifiedTime,appProperties)')}&orderBy=${encodeURIComponent('modifiedTime desc')}&pageSize=5`,{},it);
+ const j=await r.json();return (j.files||[])[0]||null}
+async function gdPut(name,text,id,props,it){const b='lgm'+Math.random().toString(36).slice(2),meta=JSON.stringify({name,mimeType:'application/json',appProperties:props});
+ const body=`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${text}\r\n--${b}--`;
+ const url='https://www.googleapis.com/upload/drive/v3/files'+(id?'/'+id:'')+'?uploadType=multipart&fields='+encodeURIComponent('id,modifiedTime,appProperties');
+ const r=await gdApi(url,{method:id?'PATCH':'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body},it);return r.json()}
+async function gdRead(id,it){const r=await gdApi(`https://www.googleapis.com/drive/v3/files/${id}?alt=media`,{},it);const o=JSON.parse(await r.text());
+ if(!o||!o.data||!Array.isArray(o.data.rooms))throw new Error('File trên Drive không đúng định dạng Logimi');return o}
+
+function gdMark(rev){const c=gdCfg();c.base=rev;c.last=Date.now();c.who='1';saveSec()}
+async function gdPush(id,it){const c=gdCfg(),rev=st.rev||Date.now();st.rev=rev;
+ const text=JSON.stringify({app:'logimi',ver:2,exported:new Date().toISOString(),data:st});
+ const j=await gdPut(GD_FILE,text,id,{rev:String(rev)},it);c.fileId=j.id;gdMark(rev)}
+async function gdApply(o,rev){GDQ=1;try{st=migrate(o.data);st.rev=rev;save()}finally{GDQ=0}GDSIG=gdSigOf();gdMark(rev);
+ if(ui.pid!=='all'&&!st.props.some(p=>p.id===ui.pid)){ui.pid='all';saveUi()}render();if(SH.length)refreshSheet()}
+async function gdPull(f,rr,it){const o=await gdRead(f.id,it);await gdApply(o,rr||+o.data.rev||Date.now())}
+
+async function gdPhotos(force,it){const c=gdCfg(),keys=(await PH.keys()).sort(),lh=hash(keys.join('|')).toString(36);
+ if(!force&&lh===c.phHash)return;
+ const f=await gdFind(GD_PH,it),rh=f&&f.appProperties?f.appProperties.ph||'':'';
+ if(f&&rh&&rh!==lh){const t=await (await gdApi(`https://www.googleapis.com/drive/v3/files/${f.id}?alt=media`,{},it)).text();let rem={};try{rem=JSON.parse(t)||{}}catch(e){}
+  for(const [k,v] of Object.entries(rem))if(!keys.includes(k)&&typeof v==='string'){await PH.put(k,v);keys.push(k)}keys.sort()}
+ const nh=hash(keys.join('|')).toString(36);
+ if(nh!==rh&&keys.length){const all=await PH.all();await gdPut(GD_PH,JSON.stringify(all),f?f.id:null,{ph:nh},it)}
+ c.phHash=nh;saveSec();if(document.querySelector('img[data-ph]'))fillPhotos()}
+
+async function gdSync(mode,it){const c=gdCfg();if(!gdOn())return;
+ if(window.claude)return gdSet('err','Đang mở trong khung xem của Claude, hãy dùng bản trên GitHub');
+ if(GD.conflict&&mode==='auto')return;
+ if(GD.busy){GD.pending=true;return}
+ GD.busy=true;clearTimeout(GD.timer);GD.timer=null;gdSet('sync');
+ try{
+  const f=await gdFind(GD_FILE,it),lr=st.rev||0;
+  if(!f){await gdPush(null,it)}
+  else{c.fileId=f.id;const rr=+((f.appProperties||{}).rev)||0;
+   if(!c.base){if(rr&&rr===lr)gdMark(rr);else{await gdConflict(f,rr,lr,it);return}}
+   else if(rr===c.base){if(lr!==c.base)await gdPush(f.id,it);else gdMark(rr)}
+   else if(lr===c.base){await gdPull(f,rr,it)}
+   else{await gdConflict(f,rr,lr,it);return}}
+  await gdPhotos(mode==='manual',it);
+  GD.conflict=false;gdSet('ok');if(mode==='manual')toast('Đã đồng bộ Google Drive');
+ }catch(e){gdFail(e);if(mode==='manual'&&GD.msg)toast(GD.msg)}
+ finally{GD.busy=false;if(GD.pending){GD.pending=false;gdDebounce(1500)}}}
+function gdDebounce(ms){clearTimeout(GD.timer);GD.timer=setTimeout(()=>{GD.timer=null;gdSync('auto',false)},ms)}
+function gdChanged(){if(gdOn()&&!GD.conflict)gdDebounce(4000)}
+
+async function gdConflict(f,rr,lr,it){GD.conflict=true;gdSet('conflict');let cnt='không đọc được',rem=null;
+ try{rem=await gdRead(f.id,it);const d=rem.data;cnt=`${(d.props||[]).length} cơ sở, ${(d.rooms||[]).length} phòng`}catch(e){if(e&&e.need)throw e}
+ GD.remote={o:rem,rev:rr||(rem&&+rem.data.rev)||Date.now(),id:f.id,mod:f.modifiedTime};
+ openSheet(()=>`<p class="sm" style="margin-top:0">Dữ liệu trên Google Drive và dữ liệu trên máy này khác nhau. Chọn bản muốn giữ, bản còn lại sẽ bị thay thế.</p>
+ <div class="note" style="margin:10px 0"><b>Trên Drive:</b> ${esc(cnt)}<br>Cập nhật ${esc(gdWhen(f.modifiedTime))}</div>
+ <div class="note" style="margin:10px 0"><b>Trên máy này:</b> ${st.props.length} cơ sở, ${st.rooms.length} phòng<br>Sửa lần cuối ${esc(gdWhen(st.rev))}</div>
+ <button class="btn pri w" data-act="gdUseDrive">${ic('down')} Dùng dữ liệu trên Drive</button>
+ <button class="btn w" style="margin-top:8px" data-act="gdUseLocal">${ic('up')} Dùng dữ liệu trên máy này</button>
+ <p class="xs mut" style="margin-top:10px">Chưa chắc thì hãy đóng lại, vào Menu › Xuất JSON để sao lưu trước.</p>`,'Chọn bản dữ liệu')}
+
+function menuDrive(){const on=gdOn();
+ return `<h2 class="sec">Đồng bộ Google Drive</h2><section class="card" style="padding:2px 14px">${line('Google Drive',`<span data-gd style="color:${gdColor()}">${esc(gdText())}</span>`,{ic:'link',col:'--o2',act:'gdForm',sub:on?'Dữ liệu tự lưu lên Drive của bạn':'Lưu dữ liệu lên Drive, máy nào cũng mở được'})}${on?line('Đồng bộ ngay','',{ic:'history',act:'gdNow',sub:'Kiểm tra và cập nhật hai chiều'}):''}</section>`}
+function gdForm(){const c=gdCfg(),on=gdOn();
+ openSheet(()=>`<form data-f="saveGd"><p class="sm" style="margin-top:0">Logimi lưu dữ liệu thành file trong Google Drive của bạn (${esc(GD_FILE)}, ảnh ở ${esc(GD_PH)}). Máy khác đăng nhập cùng Google sẽ thấy lại toàn bộ. Khóa API và webhook không được tải lên.</p>
+ ${F('OAuth Client ID',I('cid',c.cid,{ph:'123456-abc.apps.googleusercontent.com',req:1}))}
+ <details class="note" style="margin:6px 0 12px"><summary class="b6">Cách lấy Client ID (làm 1 lần, miễn phí)</summary><ol class="sm" style="padding-left:18px;margin:8px 0 0;line-height:1.5">
+ <li>Mở console.cloud.google.com, đăng nhập Gmail của bạn, tạo Project mới (tên tùy ý).</li>
+ <li>Vào APIs &amp; Services › Library, tìm “Google Drive API” và bấm Enable.</li>
+ <li>Vào OAuth consent screen (hoặc Google Auth Platform): chọn External, điền tên app và email. Ở mục Test users, thêm chính Gmail của bạn.</li>
+ <li>Vào Credentials › Create credentials › OAuth client ID › loại Web application.</li>
+ <li>Ở Authorized JavaScript origins, thêm đúng địa chỉ: <b>${esc(location.origin)}</b> (không có dấu / ở cuối).</li>
+ <li>Tạo xong, copy Client ID và dán vào ô trên.</li></ol>
+ <p class="xs mut" style="margin:8px 0 0">Logimi chỉ xin quyền drive.file: chỉ thấy file do chính nó tạo, không đọc được file khác trong Drive của bạn.</p></details>
+ <button class="btn pri w">${ic('link')} ${on?'Lưu & đồng bộ lại':'Kết nối Google Drive'}</button></form>
+ ${on?`<button class="btn dan w" style="margin-top:8px" data-act="gdOff">Ngắt kết nối</button>`:''}`,'Google Drive')}
+
+Object.assign(FORMS,{saveGd(d){const cid=(d.cid||'').trim();if(!/\.apps\.googleusercontent\.com$/.test(cid))return toast('Client ID phải kết thúc bằng .apps.googleusercontent.com');
+ const c=gdCfg();if(c.cid!==cid){c.base=0;c.fileId='';c.phHash='';c.who='';GD.tok='';GD.exp=0;GD.client=null}c.cid=cid;c.on=true;saveSec();closeSheet();GD.conflict=false;gdSet('sync');render();gdSync('manual',true)}});
+Object.assign(A,{gdForm:()=>gdForm(),gdNow:()=>{GD.conflict=false;gdSync('manual',true)},
+ gdOff:()=>confirmBox('Ngắt kết nối Google Drive? Dữ liệu trên máy giữ nguyên, file trên Drive không bị xóa.',()=>{const c=gdCfg();c.on=false;c.base=0;c.who='';c.phHash='';saveSec();GD.tok='';GD.exp=0;GD.conflict=false;closeSheet();gdSet('idle');done('Đã ngắt kết nối Google Drive')},'Ngắt kết nối'),
+ gdUseDrive:async()=>{const r=GD.remote;if(!r||!r.o)return toast('Không đọc được dữ liệu trên Drive');closeSheet();GD.conflict=false;gdSet('sync');
+  try{await gdApply(r.o,r.rev);await gdPhotos(true,true);gdSet('ok');toast('Đã tải dữ liệu từ Drive')}catch(e){gdFail(e)}},
+ gdUseLocal:async()=>{const r=GD.remote;if(!r)return;closeSheet();GD.conflict=false;gdSet('sync');
+  try{st.rev=Date.now();save();await gdPush(r.id,true);await gdPhotos(true,true);gdSet('ok');toast('Đã ghi dữ liệu lên Drive')}catch(e){gdFail(e)}}});
+
+document.addEventListener('visibilitychange',()=>{if(!gdOn())return;if(document.hidden){if(GD.timer){clearTimeout(GD.timer);GD.timer=null;gdSync('auto',false)}}else gdDebounce(1000)});
+window.addEventListener('online',()=>{if(gdOn())gdDebounce(1500)});
+setInterval(()=>{if(gdOn()&&!document.hidden)gdSync('auto',false)},300000);
+setTimeout(()=>{if(gdOn())gdSync('auto',false)},2500);
+GDREADY=1;try{render()}catch(e){console.error(e)}
 
 </script>
 </body>
