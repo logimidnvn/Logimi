@@ -1141,7 +1141,9 @@ function zaloSheet(it,content,tone){const inv=it.invId?Iv(it.invId):null,url=inv
  ${ph?`<a class="btn pri w" style="min-height:52px;margin-top:6px" href="https://zalo.me/${ph}" target="_blank" rel="noopener" data-act="zaloGo">${ic('chat')} Copy & mở Zalo ${esc(it.phone)}</a>`:`<div class="note e">Khách chưa có số điện thoại. Thêm SĐT trong hồ sơ phòng.</div>`}
  <div class="btns" style="margin-top:8px"><button class="btn" data-act="zaloCopy">${ic('copy')} Chỉ sao chép</button><button class="btn" data-act="zaloManual">${ic('check')} Đã nhắc trực tiếp</button></div>
  <p class="xs mut">Liên kết: https://zalo.me/${esc(ph||'…')}</p>`,'Gửi Zalo · '+(Rm(it.roomId)?.name||''))}
-async function autoSend(it,content,tone,quiet){const pl=payloadOf(it,content,tone);try{const r=await postHook(pl);logRemind(it,{tone,channel:'webhook',status:'ok',code:r.code,content});if(!quiet)toast('Gửi thành công (HTTP '+r.code+')');return {ok:true,code:r.code}}
+async function autoSend(it,content,tone,quiet){const pl=payloadOf(it,content,tone);pl.invoice_image_url='';
+ if(it.invId&&Iv(it.invId)&&typeof gdOn==='function'&&gdOn()&&!window.claude){try{pl.invoice_image_url=await gdInvoiceUrl(Iv(it.invId),!quiet)}catch(e){pl.invoice_image_url='';if(!quiet)toast('Chưa gửi được ảnh hóa đơn: '+String(e.message||e).slice(0,60))}}
+ try{const r=await postHook(pl);logRemind(it,{tone,channel:'webhook',status:'ok',code:r.code,content});if(!quiet)toast('Gửi thành công (HTTP '+r.code+')');return {ok:true,code:r.code}}
  catch(e){if(!e.cfg)logRemind(it,{tone,channel:'webhook',status:'fail',err:e.message.slice(0,140),content});if(!quiet)openSheet(()=>`<div class="note e"><b>Gửi thất bại</b><br>${esc(e.message)}</div><p class="sm mut">Bạn có thể sao chép payload để kiểm tra trong n8n / Make, hoặc chuyển sang chế độ A gửi bằng Zalo.</p><textarea class="in" id="plTxt" style="min-height:200px" readonly>${esc(JSON.stringify(pl,null,2))}</textarea><div class="btns" style="margin-top:8px"><button class="btn" data-act="copyEl" data-el="plTxt">${ic('copy')} Copy payload</button><button class="btn pri" data-act="sendA" data-id="${esc(it.key)}">${ic('chat')} Gửi bằng Zalo</button></div>`,'Webhook lỗi');return {ok:false,err:e.message,cfg:!!e.cfg}}}
 function sendItem(it,content,tone){tone=tone||ui.tone||st.settings.ai.tone;content=content??compose(it,tone);QCACHE[it.key]=it;
  if(st.settings.ai.mode==='B'){toast('Đang gửi tới Webhook…');autoSend(it,content,tone).then(()=>{render();if(SH.length)refreshSheet()})}else zaloSheet(it,content,tone)}
@@ -1806,6 +1808,26 @@ Object.assign(A,{claimOpen:()=>openSheet(()=>claimView(),'Khách báo đã chuy�
   inv.status='paid';inv.method='transfer';inv.paidDate=today();save();CLM.list.splice(+e.dataset.k,1);render();refreshSheet();toast('Đã ghi nhận thanh toán '+r.name);
   try{await postHook({message_type:'payment_ack',source:'logimi',confirmed:true,room_key:c.room,month:inv.month,amount:Math.round(inv.total),tenant_name:firstTenant(r)?.name||'',content:`Đã nhận ${fmt(inv.total)} tiền phòng ${r.name} tháng ${mShort(inv.month)}. Cảm ơn bạn!`,timestamp:new Date().toISOString()})}catch(x){toast('Đã ghi nhận, nhưng chưa nhắn cảm ơn được: '+x.message)}},
  zstUnlink:e=>{const r=Rm(e.dataset.id);confirmBox('Gỡ liên kết Zalo của phòng '+esc(r.name)+'? Khách phải đăng ký lại với bot.',async()=>{try{await postHook({message_type:'zalo_unlink',source:'logimi',room_key:zstKey(r),timestamp:new Date().toISOString()});if(ui.zst){delete ui.zst.map[zstKey(r)];saveUi()}toast('Đã gỡ liên kết')}catch(x){toast('Lỗi: '+x.message)}render()},'Gỡ liên kết')}});
+
+/* ---------- Ảnh hóa đơn lên Drive (link công khai cho bot Zalo) ---------- */
+const GD_INVDIR='Logimi - hóa đơn';
+async function gdInvFolder(it){const c=gdCfg();if(c.invDir)return c.invDir;
+ const q=encodeURIComponent(`name='${GD_INVDIR}' and mimeType='application/vnd.google-apps.folder' and trashed=false`);
+ let j=await (await gdApi(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id)&pageSize=1`,{},it)).json(),id=(j.files||[])[0]?.id;
+ if(!id){const r=await gdApi('https://www.googleapis.com/drive/v3/files?fields=id',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:GD_INVDIR,mimeType:'application/vnd.google-apps.folder'})},it);id=(await r.json()).id}
+ c.invDir=id;saveSec();return id}
+async function gdInvoiceUrl(inv,it){
+ const cv=invCanvas(inv),blob=await new Promise(r=>cv.toBlob(r,'image/png'));if(!blob)throw new Error('Không tạo được ảnh hóa đơn');
+ const rm=Rm(inv.roomId),name=`HD-${noDia(rm?.name||'').replace(/\s/g,'')}-${inv.month}-${inv.id}.png`;
+ let dir;try{dir=await gdInvFolder(it)}catch(e){const c=gdCfg();c.invDir='';throw e}
+ const q=encodeURIComponent(`name='${name}' and '${dir}' in parents and trashed=false`);
+ const f=((await (await gdApi(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id)&pageSize=1`,{},it)).json()).files||[])[0];
+ const b='lgi'+Math.random().toString(36).slice(2),meta=JSON.stringify(f?{name}:{name,parents:[dir],mimeType:'image/png'});
+ const body=new Blob([`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n--${b}\r\nContent-Type: image/png\r\n\r\n`,blob,`\r\n--${b}--`]);
+ const r=await gdApi('https://www.googleapis.com/upload/drive/v3/files'+(f?'/'+f.id:'')+'?uploadType=multipart&fields=id',{method:f?'PATCH':'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body},it);
+ const id=(await r.json()).id;
+ if(!f)await gdApi(`https://www.googleapis.com/drive/v3/files/${id}/permissions`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({role:'reader',type:'anyone'})},it);
+ return `https://lh3.googleusercontent.com/d/${id}=w1080?f=hoadon.png`}
 
 </script>
 </body>
