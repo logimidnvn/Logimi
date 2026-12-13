@@ -1254,7 +1254,36 @@ function noticeForm_old(){const pid=ui.pid!=='all'?ui.pid:st.props[0]?.id;openSh
  <p class="xs mut">Gửi cho mọi phòng đang có người thuê. Chế độ hiện tại: ${st.settings.ai.mode==='B'?'Webhook hàng loạt':'mở Zalo lần lượt'}.</p><button class="btn pri w">${ic('send')} Soạn & gửi</button></form>`,'Thông báo dịch vụ / bảo trì chung')}
 function pickMonth(){let y=+ui.month.slice(0,4);window.__PY=y;openSheet(()=>{const y=window.__PY;return `<div class="row" style="justify-content:center;gap:16px;margin-bottom:12px"><button class="ib" data-act="py" data-k="-1">${ic('left')}</button><b style="font-size:20px">${y}</b><button class="ib" data-act="py" data-k="1">${ic('right')}</button></div><div class="g3">${Array.from({length:12},(_,i)=>{const m=y+'-'+pad(i+1);return `<button class="btn ${m===ui.month?'pri':''}" data-act="goMonth" data-id="${m}">Tháng ${i+1}</button>`}).join('')}</div><button class="btn ol w" style="margin-top:12px" data-act="goMonth" data-id="${today().slice(0,7)}">Tháng hiện tại</button>`},'Chọn tháng')}
 function jsonExport(){openSheet(()=>`<p class="sm">Tệp sao lưu gồm toàn bộ cơ sở, phòng, khách, hợp đồng, hóa đơn, chi phí, nhắc việc và lịch sử nhắc. Không gồm API key, webhook.</p><label class="chk"><input type="checkbox" id="incPh" checked> Kèm ảnh (CCCD, công tơ) — tệp lớn hơn</label><button class="btn pri w" data-act="doExport">${ic('down')} Xuất tệp JSON</button><button class="btn w" style="margin-top:8px" data-act="copyJson">${ic('copy')} Sao chép JSON</button>`,'Xuất sao lưu')}
-function jsonImport(){openSheet(()=>`<p class="sm">Chọn tệp .json đã xuất từ Logimi hoặc dán nội dung. Dữ liệu hiện tại sẽ bị <b>thay thế</b>.</p><input type="file" id="jsonFile" accept=".json,application/json" class="in" style="padding:10px"><div style="height:10px"></div><textarea class="in" id="jsonTxt" placeholder='{"app":"logimi",...}' style="min-height:140px"></textarea><div id="impRes"></div><button class="btn pri w" style="margin-top:10px" data-act="doImport">${ic('up')} Nhập dữ liệu</button>`,'Nhập sao lưu',c=>{c.querySelector('#jsonFile').onchange=async e=>{const f=e.target.files[0];if(f)c.querySelector('#jsonTxt').value=await f.text()}})}
+
+const nAscii=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/gi,'d').toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+const nCode=s=>nAscii(s).replace(/ /g,'');
+function mergeTenants(o,box){
+ if(!Array.isArray(o.rooms))throw new Error('Tệp khách không có danh sách phòng');
+ const short=n=>nAscii(n).split(' ').filter(w=>!['a','anh','chi','em','co','chu','ban'].includes(w)).join(' ');
+ const plan=[],miss=[];
+ o.rooms.forEach(it=>{
+  const pk=nAscii(it.prop),pr=st.props.find(p=>nAscii(p.name)===pk)||st.props.find(p=>nAscii(p.name).includes(pk));
+  if(!pr){miss.push(it.code+' ('+it.prop+'): không thấy cơ sở');return}
+  const rs=st.rooms.filter(r=>r.propId===pr.id);let r=rs.find(r=>nCode(r.name)===nCode(it.code));
+  if(!r){const lc=x=>String(x||'').normalize('NFC').toLowerCase().replace(/\s+/g,' ').trim(),sh=n=>lc(n).split(' ').filter(w=>!['a','anh','chị','em','cô','chú','bạn'].includes(w)).join(' ');
+   let best=0;rs.forEach(x=>{if(plan.some(q=>q.r===x))return;const sc=(x.tenants||[]).filter(t=>{const sn=sh(t.name);return sn&&it.tenants.some(p=>(' '+lc(p.name)).endsWith(' '+sn))}).length;if(sc>best){best=sc;r=x}})}
+  if(!r){miss.push(it.code+' ('+it.prop+'): không thấy phòng');return}
+  plan.push({r,it,renamed:nCode(r.name)!==nCode(it.code)})});
+ const txt=plan.map(x=>`• ${x.it.prop} · ${x.r.name}${x.renamed?' (mã '+x.it.code+')':''}: ${x.it.tenants.length} người, chủ phòng ${x.it.tenants[0].name}`).join('<br>')+(miss.length?`<br><b>Bỏ qua:</b><br>${miss.join('<br>')}`:'');
+ if(!plan.length)throw new Error(miss.join('; ')||'Không có phòng nào khớp');
+ box.innerHTML=`<div class="note">${txt}</div>`;
+ confirmBox(`Gộp khách vào ${plan.length} phòng? Các phòng khác giữ nguyên.`,()=>{
+  plan.forEach(({r,it})=>{
+   const old=r.tenants||[],used=new Set(),out=[];
+   it.tenants.forEach(p=>{
+    let m=old.find(t=>!used.has(t.id)&&(t.idNo&&t.idNo===p.idNo||(!t.name.startsWith('Người ở cùng')&&(' '+nAscii(p.name)).endsWith(' '+short(t.name))&&short(t.name))));
+    if(m)used.add(m.id);
+    const base=m?{...m}:{id:uid(),plate:'',gender:'',idIssue:'',idExpiry:'',idPlace:'',nation:'Việt Nam',photos:[],from:''};
+    out.push(Object.assign(base,{name:p.name,phone:p.phone||base.phone||'',idNo:p.idNo||base.idNo||'',dob:p.dob||base.dob||'',address:p.address||base.address||'',job:p.job||base.job||'',rel:p.rel||''}))});
+   old.forEach(t=>{if(!used.has(t.id)&&!/^Người ở cùng/.test(t.name))out.push(t)});
+   r.tenants=out});
+  ui.pid='all';saveUi();SH=[];done('Đã gộp khách vào '+plan.length+' phòng')},'Gộp',false)}
+function jsonImport(){openSheet(()=>`<p class="sm">Chọn tệp .json đã xuất từ Logimi hoặc dán nội dung. Dữ liệu hiện tại sẽ bị <b>thay thế</b>. Tệp danh sách khách (logimi-tenants) thì chỉ <b>gộp</b> vào đúng phòng.</p><input type="file" id="jsonFile" accept=".json,application/json" class="in" style="padding:10px"><div style="height:10px"></div><textarea class="in" id="jsonTxt" placeholder='{"app":"logimi",...}' style="min-height:140px"></textarea><div id="impRes"></div><button class="btn pri w" style="margin-top:10px" data-act="doImport">${ic('up')} Nhập dữ liệu</button>`,'Nhập sao lưu',c=>{c.querySelector('#jsonFile').onchange=async e=>{const f=e.target.files[0];if(f)c.querySelector('#jsonTxt').value=await f.text()}})}
 async function buildBackup(withPh){const o={app:'logimi',ver:2,exported:new Date().toISOString(),data:st};if(withPh)o.photos=await PH.all();return JSON.stringify(o)}
 function migContract_old(r){const c=r.contract;if(!c||c.svcFee!==undefined)return;c.services=Array.isArray(c.services)?c.services:[];const i=c.services.findIndex(x=>/rác|rac|wifi|dịch vụ|dich vu/i.test(x.name||''));if(i>=0){const x=c.services.splice(i,1)[0];c.svcFee=+x.price||0;c.svcName=x.name||'Phí dịch vụ'}else{c.svcFee=0;c.svcName='Phí dịch vụ'}if(c.waterPrice===undefined)c.waterPrice=''}
 function migContract(r){const c=r.contract;if(!c)return;c.services=Array.isArray(c.services)?c.services:[];
@@ -1381,7 +1410,7 @@ const A={
  exportJson:()=>jsonExport(),importJson:()=>jsonImport(),
  doExport:async()=>{const j=await buildBackup($('#incPh')?.checked);saveFile(`Logimi-sao-luu-${today()}.json`,j,'application/json')},
  copyJson:async()=>{copyText(await buildBackup(false))},
- doImport:async()=>{const box=$('#impRes');try{const o=JSON.parse($('#jsonTxt').value);const data=o.data||o;if(!Array.isArray(data.props)||!Array.isArray(data.rooms))throw new Error('Không phải tệp sao lưu Logimi (thiếu props/rooms)');
+ doImport:async()=>{const box=$('#impRes');try{const o=JSON.parse($('#jsonTxt').value);if(o.app==='logimi-tenants')return mergeTenants(o,box);const data=o.data||o;if(!Array.isArray(data.props)||!Array.isArray(data.rooms))throw new Error('Không phải tệp sao lưu Logimi (thiếu props/rooms)');
   confirmBox(`Thay dữ liệu hiện tại bằng tệp sao lưu (${data.props.length} cơ sở, ${data.rooms.length} phòng)?`,async()=>{st=migrate(data);if(o.photos)for(const [k,v] of Object.entries(o.photos))if(typeof v==='string'&&v.startsWith('data:image'))await PH.put(k,v);ui.pid='all';saveUi();SH=[];gateOff();done('Đã nhập dữ liệu')},'Nhập',false)}
   catch(x){box.innerHTML=`<div class="note e">Lỗi: ${esc(x.message)}</div>`}},
  resetSample:()=>confirmBox('Thay toàn bộ dữ liệu bằng dữ liệu mẫu?',()=>{st=seed();ui.pid='all';saveUi();SH=[];gateOff();done('Đã nạp dữ liệu mẫu')},'Nạp mẫu'),
