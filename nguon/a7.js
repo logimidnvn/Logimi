@@ -165,6 +165,7 @@ Object.assign(A,{gdForm:()=>gdForm(),
 
 /** Xóa bản lưu trên máy này (đã có đủ trên Firebase) rồi về màn hình đăng nhập */
 function fbXoaMay(){const c=fbCfg();clearTimeout(FB.timer);Object.assign(c,{on:false,tk:'',vai:'',tam:false,rv:0,rh:''});sec.webhook=sec.hookKey=sec.hookSecret='';sec.gate=true;sec.gateDone=false;saveSec();FB.S=null;FB.nho.clear();PHM.clear();try{localStorage.removeItem(FBK);localStorage.removeItem(KEY)}catch(e){}location.reload()}
+window.addEventListener('hashchange',()=>{if(/[#&](fb|ma)=/.test(location.hash))location.reload()}); // dán link cài vào tab đang mở: trình duyệt không tự tải lại
 document.addEventListener('visibilitychange',()=>{if(fbOn()){if(document.hidden){if(FB.timer)fbSync()}else fbHen(300)}});
 window.addEventListener('online',()=>{if(fbOn())fbHen(500)});
 setInterval(()=>{if(fbOn()&&!document.hidden&&GD.state!=='need')fbSync()},60000);
