@@ -4,7 +4,7 @@ const sp=async(b,k='khoa')=>{const r=await fetch(B+'/sepay',{method:'POST',heade
 (async()=>{let r;
 r=await g('tai',{},'');ok('chưa đăng nhập bị chặn',r.s===401,r);r=await g('tai',{},'bua');ok('phiên bịa bị chặn',r.s===401,r);
 const M='a'.repeat(48);
-r=await g('taoChu',{ma:'b'.repeat(48),ten:'ke',mk:'matkhau dai'});ok('mã tạo chủ sai bị chặn',r.s===403,r);r=await g('taoChu',{ten:'ke',mk:'matkhau dai'});ok('thiếu mã bị chặn',r.s===403,r);
+r=await g('dangNhap',{ten:'long',mk:'nhatro'});ok('chưa có tài khoản nào thì nói rõ',r.ma==='CHUA_CO',r);r=await g('taoChu',{ma:'b'.repeat(48),ten:'ke',mk:'matkhau dai'});ok('mã tạo chủ sai bị chặn',r.s===403,r);r=await g('taoChu',{ten:'ke',mk:'matkhau dai'});ok('thiếu mã bị chặn',r.s===403,r);
 r=await g('taoChu',{ma:M,ten:'Long',mk:'123'});ok('mật khẩu ngắn bị chặn',r.s===400,r);r=await g('taoChu',{ma:M,ten:'long',mk:'12345678'});ok('mật khẩu dễ đoán bị chặn',r.s===400,r);r=await g('taoChu',{ma:M,ten:'long',mk:'123456'});ok('123456 bị chặn',r.s===400,r);r=await g('taoChu',{ma:M,ten:'long',mk:'abc12'});ok('5 ký tự bị chặn',r.s===400,r);
 r=await g('taoChu',{ma:M,ten:'Long',mk:'nha tro 88'});ok('tạo chủ',r.vai==='chu'&&r.ten==='long',r);T=r.phien;const T0=T;
 r=await g('taoChu',{ma:M,ten:'long',mk:'nha tro 99'});ok('mã chỉ dùng 1 lần',r.s===403,r);

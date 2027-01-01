@@ -432,7 +432,7 @@ const A={
   confirmBox(`Thay dữ liệu hiện tại bằng tệp sao lưu (${data.props.length} cơ sở, ${data.rooms.length} phòng)?`,async()=>{st=migrate(data);if(o.photos)for(const [k,v] of Object.entries(o.photos))if(typeof v==='string'&&v.startsWith('data:image'))await PH.put(k,v);ui.pid='all';saveUi();SH=[];gateOff();done('Đã nhập dữ liệu')},'Nhập',false)}
   catch(x){box.innerHTML=`<div class="note e">Lỗi: ${esc(x.message)}</div>`}},
  resetSample:()=>confirmBox('Thay toàn bộ dữ liệu bằng dữ liệu mẫu?',()=>{st=seed();ui.pid='all';saveUi();SH=[];gateOff();done('Đã nạp dữ liệu mẫu')},'Nạp mẫu'),
- wipeAll:()=>confirmBox(`Xóa toàn bộ dữ liệu (cơ sở, phòng, hóa đơn, ảnh)? Nếu đang bật đồng bộ ${fbOn()?'Firebase, bản trên Firebase':'Google Drive, bản trên Drive'} cũng bị ghi đè. Hãy xuất sao lưu trước.`,()=>{st=migrate({props:[],rooms:[]});PH.clear();ui.pid='all';saveUi();SH=[];done('Đã xóa toàn bộ')},'Xóa hết'),
+ wipeAll:()=>confirmBox(`Xóa toàn bộ dữ liệu (cơ sở, phòng, hóa đơn, ảnh)? Nếu đang bật đồng bộ ${fbCo()?'Firebase, bản trên Firebase':'Google Drive, bản trên Drive'} cũng bị ghi đè. Hãy xuất sao lưu trước.`,()=>{st=migrate({props:[],rooms:[]});PH.clear();ui.pid='all';saveUi();SH=[];done('Đã xóa toàn bộ')},'Xóa hết'),
 };
 
 /* ---------- Sự kiện ---------- */
