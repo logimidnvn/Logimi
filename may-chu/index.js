@@ -24,7 +24,7 @@ async function cai(moi) { if (!moi && nhoCai && Date.now() - nhoCai.luc < 6e4) r
 /* ----- tài khoản: tk/{tên} { vai: chu | quanly, muoi, bam, khoa }. Mật khẩu chỉ lưu bản băm scrypt ----- */
 const scrypt = (mk, muoi) => new Promise((r, x) => crypto.scrypt(String(mk).normalize('NFC'), muoi, 32, { N: 16384, r: 8, p: 1 }, (e, k) => e ? x(e) : r(k.toString('hex'))));
 const tenOk = t => { t = String(t || '').trim().toLowerCase(); if (!/^[a-z0-9][a-z0-9._-]{1,29}$/.test(t)) throw new Loi('SAI_TEN', 'Tên đăng nhập gồm 2-30 chữ thường không dấu hoặc số'); return t; };
-const mkOk = (m, ten) => { m = String(m || ''); if (m.length < 8 || m.length > 200) throw new Loi('SAI_MK', 'Mật khẩu cần từ 8 ký tự'); if (m.toLowerCase() === ten || /^(.)\1+$/.test(m) || /^(12345678\d*|password\d*|matkhau\d*)$/i.test(m)) throw new Loi('SAI_MK', 'Mật khẩu này quá dễ đoán'); return m; };
+const mkOk = (m, ten) => { m = String(m || ''); if (m.length < 6 || m.length > 200) throw new Loi('SAI_MK', 'Mật khẩu cần từ 6 ký tự'); if (m.toLowerCase() === ten || /^(.)\1+$/.test(m) || /^(123456\d*|password\d*|matkhau\d*)$/i.test(m)) throw new Loi('SAI_MK', 'Mật khẩu này quá dễ đoán'); return m; };
 const taoBam = async mk => { const muoi = crypto.randomBytes(16).toString('hex'); return { muoi, bam: await scrypt(mk, muoi), doi: Date.now() }; };
 const dungMK = async (t, mk) => { const k = await scrypt(mk, t ? t.muoi : 'x'); return !!t && trung(k, t.bam); };
 const nhoPhien = new Map(), HAN_TAM = 12 * 36e5;

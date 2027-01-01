@@ -5,12 +5,12 @@ const sp=async(b,k='khoa')=>{const r=await fetch(B+'/sepay',{method:'POST',heade
 r=await g('tai',{},'');ok('chưa đăng nhập bị chặn',r.s===401,r);r=await g('tai',{},'bua');ok('phiên bịa bị chặn',r.s===401,r);
 const M='a'.repeat(48);
 r=await g('taoChu',{ma:'b'.repeat(48),ten:'ke',mk:'matkhau dai'});ok('mã tạo chủ sai bị chặn',r.s===403,r);r=await g('taoChu',{ten:'ke',mk:'matkhau dai'});ok('thiếu mã bị chặn',r.s===403,r);
-r=await g('taoChu',{ma:M,ten:'Long',mk:'123'});ok('mật khẩu ngắn bị chặn',r.s===400,r);r=await g('taoChu',{ma:M,ten:'long',mk:'12345678'});ok('mật khẩu dễ đoán bị chặn',r.s===400,r);
+r=await g('taoChu',{ma:M,ten:'Long',mk:'123'});ok('mật khẩu ngắn bị chặn',r.s===400,r);r=await g('taoChu',{ma:M,ten:'long',mk:'12345678'});ok('mật khẩu dễ đoán bị chặn',r.s===400,r);r=await g('taoChu',{ma:M,ten:'long',mk:'123456'});ok('123456 bị chặn',r.s===400,r);r=await g('taoChu',{ma:M,ten:'long',mk:'abc12'});ok('5 ký tự bị chặn',r.s===400,r);
 r=await g('taoChu',{ma:M,ten:'Long',mk:'nha tro 88'});ok('tạo chủ',r.vai==='chu'&&r.ten==='long',r);T=r.phien;const T0=T;
 r=await g('taoChu',{ma:M,ten:'long',mk:'nha tro 99'});ok('mã chỉ dùng 1 lần',r.s===403,r);
 r=await g('dangNhap',{ten:'long',mk:'sai sai sai'});ok('sai mật khẩu',r.s===401,r);r=await g('dangNhap',{ten:{a:1},mk:['x']});ok('kiểu lạ không làm sập',r.s===401,r);
 r=await g('dangNhap',{ten:' LONG ',mk:'nha tro 88'});ok('đăng nhập không phân biệt hoa thường',r.s===200,r);
-r=await g('themTK',{ten:'vo',mk:'mat khau vo'});ok('thêm tài khoản',r.ok,r);r=await g('themTK',{ten:'vo',mk:'mat khau vo'});ok('trùng tên bị chặn',r.ma==='TRUNG',r);
+r=await g('themTK',{ten:'vo',mk:'nhatro'});ok('thêm tài khoản 6 ký tự',r.ok,r);await g('datLaiMK',{ten:'vo',mk:'mat khau vo'});ok('đặt lại',r.ok,r);r=await g('themTK',{ten:'vo',mk:'mat khau vo'});ok('trùng tên bị chặn',r.ma==='TRUNG',r);
 r=await g('dangNhap',{ten:'vo',mk:'mat khau vo'});const TV=r.phien;ok('vợ vào được, vai quản lý',r.vai==='quanly',r);
 for(const [l,o] of [['themTK',{ten:'x1',mk:'abcdefghi'}],['datLaiMK',{ten:'long',mk:'abcdefghi'}],['khoaTK',{ten:'long',khoa:true}],['dangXuatKhac',{}]]){r=await g(l,o,TV);ok('quản lý không được '+l,r.s===403,r)}
 r=await g('dsTK',{},TV);ok('quản lý chỉ thấy mình',r.ds.length===1&&r.ds[0].ten==='vo',r);r=await g('dsTK');ok('chủ thấy tất cả, không lộ băm',r.ds.length===2&&r.ds[0].may===2&&!JSON.stringify(r).match(/bam|muoi/),r);

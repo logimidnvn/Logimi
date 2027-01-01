@@ -1862,7 +1862,7 @@ async function gdInvoiceUrl(inv,it){
  return `https://lh3.googleusercontent.com/d/${id}=w1080?f=hoadon.png`}
 
 /* ---------- Kho dữ liệu Firebase (qua máy chủ riêng, trình duyệt không chạm trực tiếp cơ sở dữ liệu) ---------- */
-const FB_P='',FBK='logimi.fb',FB_LIST=['props','rooms','invoices','deposits','expenses','reminders','remind','notices'];
+const FB_P='logimi-apartment',FBK='logimi.fb',FB_LIST=['props','rooms','invoices','deposits','expenses','reminders','remind','notices'];
 const FB={busy:null,timer:null,cho:null,S:null,nho:new Map(),dang:new Map(),noi:false};
 const FB_MD={p:FB_P,ma:'',tk:'',ten:'',vai:'',tam:false,on:false,last:0,rv:0,rh:''};
 function fbCfg(){const c=sec.fb||(sec.fb={});for(const k in FB_MD)if(c[k]===undefined)c[k]=FB_MD[k];if(FB_P)c.p=FB_P;return c}
@@ -1941,7 +1941,7 @@ PH.clear=async()=>{FB.nho.clear();await PHM.clear();if(fbOn())try{for(const id o
 /* ----- đăng nhập bằng tài khoản riêng ----- */
 const fbO=(id,ten,loai,ac,v)=>`<label class="fld"><span>${ten}</span>${loai==='mk'?`<span style="position:relative;display:block"><input class="in" type="password" name="${id}" autocomplete="${ac}" autocapitalize="off" autocorrect="off" spellcheck="false" required style="padding-right:48px"><button type="button" data-act="fbMat" aria-label="Hiện mật khẩu" style="position:absolute;right:2px;top:50%;transform:translateY(-50%);width:44px;height:40px;border:0;background:none;color:var(--mut);display:grid;place-items:center;cursor:pointer">${FB_MAT}</button></span>`:`<input class="in" name="${id}" value="${esc(v||'')}" autocomplete="${ac}" autocapitalize="off" autocorrect="off" spellcheck="false" required>`}</label>`;
 const FB_MAT='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
-function fbForm(tao){const c=fbCfg();return `<form data-f="${tao?'fbTao':'fbVao'}">${fbO('ten','Tên đăng nhập','','username',c.ten)}${fbO('mk',tao?'Mật khẩu (từ 8 ký tự)':'Mật khẩu','mk',tao?'new-password':'current-password')}${tao?'':`<label class="chk" style="margin:2px 0 14px"><input type="checkbox" name="nho" checked> Ghi nhớ máy này, lần sau vào thẳng</label>`}<div class="note e" data-loi hidden style="margin:0 0 12px"></div><button class="btn pri w">${tao?ic('up')+(sec.gate||fbOn()?' Lưu tài khoản':' Tạo và chuyển dữ liệu'):ic('check')+' Đăng nhập'}</button>${tao?'<button type="button" class="btn w" style="margin-top:8px" data-act="fbCoTK">Đã có tài khoản? Đăng nhập</button>':''}</form>`}
+function fbForm(tao){const c=fbCfg();return `<form data-f="${tao?'fbTao':'fbVao'}">${fbO('ten','Tên đăng nhập','','username',c.ten)}${fbO('mk',tao?'Mật khẩu (từ 6 ký tự)':'Mật khẩu','mk',tao?'new-password':'current-password')}${tao?'':`<label class="chk" style="margin:2px 0 14px"><input type="checkbox" name="nho" checked> Ghi nhớ máy này, lần sau vào thẳng</label>`}<div class="note e" data-loi hidden style="margin:0 0 12px"></div><button class="btn pri w">${tao?ic('up')+(sec.gate||fbOn()?' Lưu tài khoản':' Tạo và chuyển dữ liệu'):ic('check')+' Đăng nhập'}</button>${tao?'<button type="button" class="btn w" style="margin-top:8px" data-act="fbCoTK">Đã có tài khoản? Đăng nhập</button>':''}</form>`}
 /** Màn hình chặn cả trang: máy mới, hết phiên, đã đăng xuất */
 function fbCong(kieu){if(window.claude)return;let g=document.getElementById('gate');if(g&&g.dataset.fb===kieu)return;if(g)g.remove();g=document.createElement('div');g.id='gate';g.dataset.fb=kieu;const tao=kieu==='tao';
  g.innerHTML=`<div class="gbox"><div class="glogo">${ic('home')}</div><h1>${tao?'Tạo tài khoản chủ':'Chào mừng đến Logimi'}</h1><p>${tao?'Nhập tên và mật khẩu cho tài khoản chủ. Nếu đã có tài khoản chủ, nhập đúng tên cũ để đặt lại mật khẩu.':kieu==='lai'?'Phiên đăng nhập đã hết. Đăng nhập lại để tiếp tục, dữ liệu trên máy vẫn còn.':'Đăng nhập để tải toàn bộ dữ liệu về máy này.'}</p>${fbForm(tao)}<div class="gst" data-gd></div></div>`;document.body.appendChild(g);if(kieu==='lai')return;gdPaint()}
@@ -1996,7 +1996,7 @@ gdInvoiceUrl=async function(inv,it){if(!fbOn())return fbGoc.gdInvoiceUrl(inv,it)
  return fbUrl()+(await fbApi('luuHD',{inv:inv.id,png,ten:`HD${sach(rm?.name)}_${m.slice(5,7)}${m.slice(2,4)}_${sach(firstTenant(rm)?.name)||'Khach'}`})).duong};
 gateShow=function(){if(!fbCo())return fbGoc.gateShow();if(sec.gate)fbCong(fbCfg().ma?'tao':'moi')};
 const fbKT=d=>{d={ten:String(d.ten||'').trim().toLowerCase(),mk:String(d.mk||''),nho:d.nho};return d};
-Object.assign(FORMS,{fbTao(d){d=fbKT(d);if(!/^[a-z0-9][a-z0-9._-]{1,29}$/.test(d.ten))return fbLoi('Tên đăng nhập gồm 2-30 chữ thường không dấu hoặc số');if(d.mk.length<8)return fbLoi('Mật khẩu cần từ 8 ký tự');d.nho=true;fbVao('taoChu',d)},
+Object.assign(FORMS,{fbTao(d){d=fbKT(d);if(!/^[a-z0-9][a-z0-9._-]{1,29}$/.test(d.ten))return fbLoi('Tên đăng nhập gồm 2-30 chữ thường không dấu hoặc số');if(d.mk.length<6)return fbLoi('Mật khẩu cần từ 6 ký tự');d.nho=true;fbVao('taoChu',d)},
  fbVao(d){d=fbKT(d);if(!d.ten||!d.mk)return fbLoi('Nhập tên đăng nhập và mật khẩu');fbVao('dangNhap',d)},
  fbThem(d){d=fbKT(d);fbTKLam('themTK',d,'Đã thêm tài khoản '+d.ten)},fbDat(d,f){fbTKLam('datLaiMK',{ten:f.dataset.id,mk:d.mk},'Đã đặt lại mật khẩu cho '+f.dataset.id)},
  fbDoi(d){fbTKLam('doiMK',{cu:d.cu,mk:d.mk},'Đã đổi mật khẩu')}});
@@ -2011,9 +2011,9 @@ function fbTKXem(){const nut=(a,t,id)=>`<button class="btn sm ol nw" data-act="$
 const fbBang=(f,id,o,nut,tt)=>openSheet(()=>`<form data-f="${f}" data-id="${esc(id||'')}">${o}<div class="note e" data-loi hidden style="margin:0 0 12px"></div><button class="btn pri w">${ic('check')} ${nut}</button></form>`,tt);
 Object.assign(A,{fbCoTK:()=>fbBoMa(),fbTK:()=>{TKS=null;openSheet(()=>fbTKXem(),'Tài khoản');fbTKTai()},
  fbMat:e=>{const i=e.parentNode.querySelector('input'),h=i.type==='password';i.type=h?'text':'password';e.setAttribute('aria-label',h?'Ẩn mật khẩu':'Hiện mật khẩu');e.style.color=h?'var(--o2)':'var(--mut)'},
- fbThemMo:()=>fbBang('fbThem','',fbO('ten','Tên đăng nhập','','off')+fbO('mk','Mật khẩu (từ 8 ký tự)','mk','new-password')+'<p class="xs mut" style="margin:0 0 12px">Tài khoản này dùng được mọi chức năng, trừ quản lý tài khoản.</p>','Thêm tài khoản','Thêm tài khoản'),
- fbDatMo:e=>fbBang('fbDat',e.dataset.id,fbO('mk','Mật khẩu mới (từ 8 ký tự)','mk','new-password')+'<p class="xs mut" style="margin:0 0 12px">Các máy đang dùng tài khoản này sẽ phải đăng nhập lại.</p>','Đặt lại mật khẩu','Đặt lại · '+e.dataset.id),
- fbDoiMo:()=>fbBang('fbDoi','',fbO('cu','Mật khẩu hiện tại','mk','current-password')+fbO('mk','Mật khẩu mới (từ 8 ký tự)','mk','new-password'),'Đổi mật khẩu','Đổi mật khẩu'),
+ fbThemMo:()=>fbBang('fbThem','',fbO('ten','Tên đăng nhập','','off')+fbO('mk','Mật khẩu (từ 6 ký tự)','mk','new-password')+'<p class="xs mut" style="margin:0 0 12px">Tài khoản này dùng được mọi chức năng, trừ quản lý tài khoản.</p>','Thêm tài khoản','Thêm tài khoản'),
+ fbDatMo:e=>fbBang('fbDat',e.dataset.id,fbO('mk','Mật khẩu mới (từ 6 ký tự)','mk','new-password')+'<p class="xs mut" style="margin:0 0 12px">Các máy đang dùng tài khoản này sẽ phải đăng nhập lại.</p>','Đặt lại mật khẩu','Đặt lại · '+e.dataset.id),
+ fbDoiMo:()=>fbBang('fbDoi','',fbO('cu','Mật khẩu hiện tại','mk','current-password')+fbO('mk','Mật khẩu mới (từ 6 ký tự)','mk','new-password'),'Đổi mật khẩu','Đổi mật khẩu'),
  fbKhoa:e=>{const id=e.dataset.id,x=(TKS&&TKS.ds||[]).find(t=>t.ten===id);if(!x)return;if(x.khoa)return fbApi('khoaTK',{ten:id,khoa:false}).then(fbTKTai,er=>toast(er.message));confirmBox('Khóa tài khoản '+esc(id)+'? Mọi máy đang dùng tài khoản này bị đăng xuất trong vòng 1 phút.',()=>fbTKLam('khoaTK',{ten:id,khoa:true},'Đã khóa '+id),'Khóa')},
  fbXuatHet:()=>confirmBox('Đăng xuất tất cả máy khác, của mọi tài khoản? Máy này vẫn dùng bình thường.',()=>fbTKLam('dangXuatKhac',{},'Đã đăng xuất các máy khác'),'Đăng xuất')});
 Object.assign(A,{gdForm:()=>gdForm(),
@@ -2028,6 +2028,7 @@ Object.assign(A,{gdForm:()=>gdForm(),
 
 /** Xóa bản lưu trên máy này (đã có đủ trên Firebase) rồi về màn hình đăng nhập */
 function fbXoaMay(){const c=fbCfg();clearTimeout(FB.timer);Object.assign(c,{on:false,tk:'',vai:'',tam:false,rv:0,rh:''});sec.webhook=sec.hookKey=sec.hookSecret='';sec.gate=true;sec.gateDone=false;saveSec();FB.S=null;FB.nho.clear();PHM.clear();try{localStorage.removeItem(FBK);localStorage.removeItem(KEY)}catch(e){}location.reload()}
+window.addEventListener('hashchange',()=>{if(/[#&](fb|ma)=/.test(location.hash))location.reload()}); // dán link cài vào tab đang mở: trình duyệt không tự tải lại
 document.addEventListener('visibilitychange',()=>{if(fbOn()){if(document.hidden){if(FB.timer)fbSync()}else fbHen(300)}});
 window.addEventListener('online',()=>{if(fbOn())fbHen(500)});
 setInterval(()=>{if(fbOn()&&!document.hidden&&GD.state!=='need')fbSync()},60000);
@@ -2038,7 +2039,7 @@ setInterval(()=>{if(fbOn()&&!document.hidden&&GD.state!=='need')fbSync()},60000)
  let het=false;try{het=c.on&&c.tam&&!sessionStorage.getItem('logimi.tam')}catch(e){} // máy không ghi nhớ: đóng trình duyệt là hết
  if(het){fbShadow();if(!fbKhac().length)return fbXoaMay();c.tk='';saveSec()}
  const g=document.getElementById('gate');if(g)g.remove();
- if(c.ma&&(sec.gate||fbOn()))fbCong('tao');else if(sec.gate)gateShow();else if(moi&&!fbOn())setTimeout(()=>gdForm(),400);render();
+ if(c.ma&&(sec.gate||fbOn()))fbCong('tao');else if(sec.gate)gateShow();else if((moi||FB_P)&&!fbOn())setTimeout(()=>gdForm(),400);render();
  if(fbOn()){fbShadow();if(het)fbCong('lai');else if(!c.ma)setTimeout(()=>fbSync(),400)}})();
 
 </script>
