@@ -2,7 +2,7 @@
 const GD_FILE='Logimi - dữ liệu.json',GD_PH='Logimi - ảnh.json',GD_SCOPE='https://www.googleapis.com/auth/drive.file';
 const GD={tok:'',exp:0,client:null,cid:'',cb:null,eb:null,busy:false,pending:false,timer:null,state:'idle',msg:'',conflict:false,remote:null};
 function gdCfg(){sec.gd=Object.assign({cid:'',on:false,base:0,fileId:'',phHash:'',last:0,who:''},sec.gd||{});return sec.gd}
-const gdOn=()=>{const c=gdCfg();return !!(c.on&&c.cid)};
+function gdOn(){if(fbCo())return false;const c=gdCfg();return !!(c.on&&c.cid)}
 const gdHm=t=>new Date(t).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'});
 const gdWhen=t=>{try{return new Date(t).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit',year:'numeric'})}catch(e){return ''}};
 function gdText(){const c=gdCfg();if(!gdOn())return 'Chưa kết nối';

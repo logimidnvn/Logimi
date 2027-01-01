@@ -1,9 +1,9 @@
 /* ---------- Kho dữ liệu Firebase (qua máy chủ riêng, trình duyệt không chạm trực tiếp cơ sở dữ liệu) ---------- */
-const FB_P='__DU_AN__',FBK='logimi.fb',FB_LIST=['props','rooms','invoices','deposits','expenses','reminders','remind','notices'];
+var FB_P='__DU_AN__';const FBK='logimi.fb',FB_LIST=['props','rooms','invoices','deposits','expenses','reminders','remind','notices'];
 const FB={busy:null,timer:null,cho:null,S:null,nho:new Map(),dang:new Map(),noi:false};
-const FB_MD={p:FB_P,ma:'',tk:'',ten:'',vai:'',tam:false,on:false,last:0,rv:0,rh:''};
+var FB_MD={p:FB_P,ma:'',tk:'',ten:'',vai:'',tam:false,on:false,last:0,rv:0,rh:''};
 function fbCfg(){const c=sec.fb||(sec.fb={});for(const k in FB_MD)if(c[k]===undefined)c[k]=FB_MD[k];if(FB_P)c.p=FB_P;return c}
-const fbCo=()=>!!fbCfg().p,fbOn=()=>{const c=fbCfg();return !!(c.p&&c.on)};
+function fbCo(){return !!sec&&!!fbCfg().p}function fbOn(){return !!sec&&!!fbCfg().p&&!!fbCfg().on}
 const fbUrl=()=>`https://asia-southeast1-${fbCfg().p}.cloudfunctions.net/api`;
 const fbShadow=()=>FB.S||(FB.S=lsGet(FBK)||{v:0,m:{}}),fbGhiShadow=()=>{lsSet(KEY,st);lsSet(FBK,FB.S)}; // luôn ghi thành cặp, để 2 tab trên cùng máy không lẫn bản của nhau
 async function fbApi(lam,o){const c=fbCfg(),ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),45000);let r,j={};
@@ -88,12 +88,9 @@ function fbPhien(r,nho){const c=fbCfg();c.tk=r.phien;c.ten=r.ten;c.vai=r.vai;c.m
 function fbBat(){const c=fbCfg(),g=gdCfg();c.on=true;c.last=g.last=Date.now();g.on=false;saveSec();GD.conflict=false;gdSet('ok')}
 /** Link tạo tài khoản đã dùng rồi, hoặc người dùng đã có tài khoản: đổi sang màn hình đăng nhập */
 function fbBoMa(){const c=fbCfg();c.ma='';saveSec();if(document.getElementById('gate')){if(!sec.gate&&fbOn()&&c.tk)return fbMo();fbCong(sec.gate?'moi':'lai')}else if(SH.length){SH.pop();gdForm()}}
-/** lam: taoChu | dangNhap. boDrive: bỏ qua bước lấy bản mới nhất trên Drive */
-async function fbVao(lam,d,boDrive){if(FB.noi)return;if(window.claude)return toast('Hãy dùng bản trên GitHub');FB.noi=true;fbLoi('');gdSet('sync');const gate=!!sec.gate,nut=[...document.querySelectorAll('form[data-f=fbTao] .pri,form[data-f=fbVao] .pri')];nut.forEach(b=>{b.disabled=true});
- try{if(!gate&&!fbOn()&&gdOn()&&!boDrive){await gdSync('manual',true);while(GD.busy)await new Promise(r=>setTimeout(r,200));
-   if(GD.state==='conflict')return;
-   if(GD.state!=='ok'){FB.noi=false;gdSet('idle');return confirmBox('Chưa lấy được bản mới nhất trên Google Drive. Nếu máy khác vừa sửa gì thì phần đó có thể thiếu. Vẫn chuyển dữ liệu đang có trên máy này?',()=>{closeSheet();fbVao(lam,d,true)},'Vẫn chuyển',false)}gdSet('sync')}
-  fbPhien(await fbApi(lam,lam==='taoChu'?{ma:fbCfg().ma,ten:d.ten,mk:d.mk}:{ten:d.ten,mk:d.mk,nho:d.nho!==false}),d.nho);
+/** lam: taoChu | dangNhap | bỏ trống: đã có phiên, làm tiếp bước nối dữ liệu đang dở */
+async function fbVao(lam,d){if(FB.noi)return;if(window.claude)return toast('Hãy dùng bản trên GitHub');FB.noi=true;fbLoi('');gdSet('sync');const gate=!!sec.gate,nut=[...document.querySelectorAll('form[data-f=fbTao] .pri,form[data-f=fbVao] .pri')];nut.forEach(b=>{b.disabled=true});
+ try{if(lam)fbPhien(await fbApi(lam,lam==='taoChu'?{ma:fbCfg().ma,ten:d.ten,mk:d.mk}:{ten:d.ten,mk:d.mk,nho:d.nho!==false}),d.nho);
   if(fbOn()){fbMo();closeSheet();FB.noi=false;render();return await fbSync(true)}
   let r=await fbApi('tai',{v:0});
   if(gate){if(!r.v)throw new Error('Tài khoản đã dùng được, nhưng Firebase chưa có dữ liệu. Hãy mở Logimi trên máy đang có dữ liệu, vào Menu › Đồng bộ Firebase để chuyển lên.');FB.S={v:0,m:{}};fbNhan(r,true);fbBat();gateOff();fbMo();fbHen(200);toast('Đã tải dữ liệu từ Firebase');return}
@@ -107,7 +104,7 @@ async function fbVao(lam,d,boDrive){if(FB.noi)return;if(window.claude)return toa
  <button class="btn pri w" data-act="fbLayVe">${ic('down')} Dùng dữ liệu trên Firebase</button>
  <button class="btn w" style="margin-top:8px" data-act="fbDayLen">${ic('up')} Dùng dữ liệu trên máy này</button>
  <p class="xs mut" style="margin-top:10px">Chưa chắc thì hãy đóng lại, vào Menu › Xuất JSON để sao lưu trước.</p>`,'Chọn bản dữ liệu')}
- catch(e){gdFail(e);if(!fbOn()&&GD.state==='need')gdSet('err',String(e.message||e));if(e.ma==='SAI_MA')fbBoMa();fbLoi(String(e.message||e))}finally{FB.noi=false;nut.forEach(b=>{b.disabled=false})}}
+ catch(e){gdFail(e);if(e.need&&!lam){fbCfg().tk='';saveSec();FB.noi=false;return gate?fbCong('moi'):gdForm()}if(!fbOn()&&GD.state==='need')gdSet('err',String(e.message||e));if(!lam)toast(String(e.message||e));if(e.ma==='SAI_MA')fbBoMa();fbLoi(String(e.message||e))}finally{FB.noi=false;nut.forEach(b=>{b.disabled=false})}}
 /** Đẩy toàn bộ trong 1 giao dịch, tải lại và so từng mục; khớp hết mới chuyển hẳn. Trả false nếu máy chủ vừa có dữ liệu */
 async function fbDayHet(dauTien,xa){FB.S={v:0,m:{}};const v={};if(xa)xa.doi.forEach(d=>{v[d.id]=d.v;FB.S.m[d.id]=[d.x?0:d.i,d.x?null:d.j,d.v]});
  const ds=fbKhac(),chup=fbMuc(st);if(ds.length){const r=await fbApi('luu',{doi:ds,dauTien});if(r.xung){if(dauTien)return false;throw new Error('Máy khác vừa sửa, hãy thử lại')}}
@@ -124,7 +121,8 @@ gdChanged=function(){if(fbOn()){lsSet(FBK,fbShadow());fbHen(1200)}else fbGoc.gdC
 menuDrive=function(){if(!fbCo())return fbGoc.menuDrive();const on=fbOn();
  return `<h2 class="sec">Đồng bộ Firebase</h2><section class="card" style="padding:2px 14px">${line('Firebase',`<span data-gd style="color:${gdColor()}">${esc(gdText())}</span>`,{ic:'link',col:'--o2',act:'gdForm',sub:on?'Dữ liệu tự lưu lên Firebase của bạn':'Lưu dữ liệu lên Firebase, máy nào cũng mở được'})}${on?line('Đồng bộ ngay','',{ic:'history',act:'gdNow',sub:'Kiểm tra và cập nhật hai chiều'})+line('Tài khoản','',{ic:'id',act:'fbTK',sub:fbCfg().vai==='chu'?'Thêm người dùng, đặt lại mật khẩu, khóa':'Đổi mật khẩu'}):''}</section>`};
 gdForm=function(){if(!fbCo())return fbGoc.gdForm();const c=fbCfg();
- if(!fbOn()){const tao=!!c.ma;return openSheet(()=>`<p class="sm" style="margin-top:0">${tao?'Tạo xong, Logimi chép toàn bộ dữ liệu lên Firebase, kiểm tra khớp từng mục rồi mới chuyển hẳn.':'Đăng nhập để lưu dữ liệu máy này lên Firebase.'} Dự án: <b>${esc(c.p)}</b>. Chỉ tiếp tục nếu đây đúng là dự án của bạn. Dữ liệu cũ trên Drive được giữ nguyên.</p>${fbForm(tao)}`,tao?'Tạo tài khoản chủ':'Đăng nhập Logimi')}
+ if(!fbOn()&&c.tk&&!c.ma)return fbVao();
+ if(!fbOn()){const tao=!!c.ma;return openSheet(()=>`<p class="sm" style="margin-top:0">${tao?'Tạo xong, Logimi chép toàn bộ dữ liệu lên Firebase, kiểm tra khớp từng mục rồi mới chuyển hẳn.':'Đăng nhập để lưu dữ liệu máy này lên Firebase.'} Dự án: <b>${esc(c.p)}</b>. Chỉ tiếp tục nếu đây đúng là dự án của bạn.</p>${fbForm(tao)}`,tao?'Tạo tài khoản chủ':'Đăng nhập Logimi')}
  openSheet(()=>`<p class="sm" style="margin-top:0">Dữ liệu, ảnh và webhook lưu trong dự án Firebase <b>${esc(c.p)}</b>. Máy này đang dùng tài khoản <b>${esc(c.ten)}</b>.</p>
  <button class="btn pri w" data-act="gdNow">${ic('history')} Đồng bộ ngay</button><button class="btn w" style="margin-top:8px" data-act="gdLink">${ic('link')} Sao chép link cài máy khác</button><button class="btn dan w" style="margin-top:8px" data-act="gdOff">Đăng xuất máy này</button>`,'Firebase')};
 gdInvoiceUrl=async function(inv,it){if(!fbOn())return fbGoc.gdInvoiceUrl(inv,it);
@@ -176,5 +174,5 @@ setInterval(()=>{if(fbOn()&&!document.hidden&&GD.state!=='need')fbSync()},60000)
  let het=false;try{het=c.on&&c.tam&&!sessionStorage.getItem('logimi.tam')}catch(e){} // máy không ghi nhớ: đóng trình duyệt là hết
  if(het){fbShadow();if(!fbKhac().length)return fbXoaMay();c.tk='';saveSec()}
  const g=document.getElementById('gate');if(g)g.remove();
- if(c.ma&&(sec.gate||fbOn()))fbCong('tao');else if(sec.gate)gateShow();else if((moi||FB_P)&&!fbOn())setTimeout(()=>gdForm(),400);render();
+ if(c.ma&&(sec.gate||fbOn()))fbCong('tao');else if(c.tk&&!fbOn())setTimeout(()=>fbVao(),300);else if(sec.gate)gateShow();else if((moi||FB_P)&&!fbOn())setTimeout(()=>gdForm(),400);render();
  if(fbOn()){fbShadow();if(het)fbCong('lai');else if(!c.ma)setTimeout(()=>fbSync(),400)}})();

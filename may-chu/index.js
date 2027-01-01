@@ -46,7 +46,11 @@ async function ghiSai(ten, req, that) {
 async function dangNhap(q, req) {
   const ten = String(q.ten || '').trim().toLowerCase(), hop = /^[a-z0-9][a-z0-9._-]{1,29}$/.test(ten), s = hop ? await col('tk').doc(ten).get() : null, t = s && s.exists ? s.data() : null;
   await xemKhoa(ten, req, !!t);
-  if (!await dungMK(t, String(q.mk || '').slice(0, 200))) { await ghiSai(ten, req, !!t); throw new Loi('SAI_DN', 'Sai tên đăng nhập hoặc mật khẩu', 401); }
+  if (!await dungMK(t, String(q.mk || '').slice(0, 200))) {
+    await ghiSai(ten, req, !!t);
+    if (!t && (await col('tk').limit(1).get()).empty) throw new Loi('CHUA_CO', 'Hệ thống chưa có tài khoản nào. Hãy mở link tạo tài khoản chủ trước, rồi mới đăng nhập được', 401);
+    throw new Loi('SAI_DN', 'Sai tên đăng nhập hoặc mật khẩu', 401);
+  }
   if (t.khoa) throw new Loi('BI_KHOA', 'Tài khoản này đang bị khóa', 403);
   await Promise.all(khoaSai(ten, req).map(([k]) => col('sai').doc(k).delete()));
   return { phien: await moPhien(ten, q, req), ten, vai: t.vai };
