@@ -40,6 +40,7 @@ DOC="https://firestore.googleapis.com/v1/projects/$P/databases/(default)/documen
 K=$(curl -s -H "Authorization: Bearer $(gcloud auth print-access-token)" "$DOC" | python3 -c 'import json,sys
 try: print(json.load(sys.stdin)["fields"]["sepay"]["stringValue"])
 except Exception: pass')
+[ "${DOI_KHOA:-}" = 1 ] && K= # DOI_KHOA=1: bỏ khóa SePay cũ, tạo khóa mới
 ngau(){ python3 -c "import secrets;print(secrets.token_hex($1))"; }
 [ -n "$K" ] || K="logimi_$(ngau 24)"; MA=$(ngau 24); BAM=$(printf %s "$MA" | sha256sum | cut -d' ' -f1)
 GHI=; for L in 1 2 3 4; do

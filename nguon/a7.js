@@ -175,5 +175,5 @@ setInterval(()=>{if(fbOn()&&!document.hidden&&GD.state!=='need')fbSync()},60000)
  let het=false;try{het=c.on&&c.tam&&!sessionStorage.getItem('logimi.tam')}catch(e){} // máy không ghi nhớ: đóng trình duyệt là hết
  if(het){fbShadow();if(!fbKhac().length)return fbXoaMay();c.tk='';saveSec()}
  const g=document.getElementById('gate');if(g)g.remove();
- if(c.ma&&(sec.gate||fbOn()))fbCong('tao');else if(sec.gate)gateShow();else if(moi&&!fbOn())setTimeout(()=>gdForm(),400);render();
+ if(c.ma&&(sec.gate||fbOn()))fbCong('tao');else if(sec.gate)gateShow();else if((moi||FB_P)&&!fbOn())setTimeout(()=>gdForm(),400);render();
  if(fbOn()){fbShadow();if(het)fbCong('lai');else if(!c.ma)setTimeout(()=>fbSync(),400)}})();

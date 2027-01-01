@@ -1862,7 +1862,7 @@ async function gdInvoiceUrl(inv,it){
  return `https://lh3.googleusercontent.com/d/${id}=w1080?f=hoadon.png`}
 
 /* ---------- Kho dữ liệu Firebase (qua máy chủ riêng, trình duyệt không chạm trực tiếp cơ sở dữ liệu) ---------- */
-const FB_P='',FBK='logimi.fb',FB_LIST=['props','rooms','invoices','deposits','expenses','reminders','remind','notices'];
+const FB_P='logimi-apartment',FBK='logimi.fb',FB_LIST=['props','rooms','invoices','deposits','expenses','reminders','remind','notices'];
 const FB={busy:null,timer:null,cho:null,S:null,nho:new Map(),dang:new Map(),noi:false};
 const FB_MD={p:FB_P,ma:'',tk:'',ten:'',vai:'',tam:false,on:false,last:0,rv:0,rh:''};
 function fbCfg(){const c=sec.fb||(sec.fb={});for(const k in FB_MD)if(c[k]===undefined)c[k]=FB_MD[k];if(FB_P)c.p=FB_P;return c}
@@ -2038,7 +2038,7 @@ setInterval(()=>{if(fbOn()&&!document.hidden&&GD.state!=='need')fbSync()},60000)
  let het=false;try{het=c.on&&c.tam&&!sessionStorage.getItem('logimi.tam')}catch(e){} // máy không ghi nhớ: đóng trình duyệt là hết
  if(het){fbShadow();if(!fbKhac().length)return fbXoaMay();c.tk='';saveSec()}
  const g=document.getElementById('gate');if(g)g.remove();
- if(c.ma&&(sec.gate||fbOn()))fbCong('tao');else if(sec.gate)gateShow();else if(moi&&!fbOn())setTimeout(()=>gdForm(),400);render();
+ if(c.ma&&(sec.gate||fbOn()))fbCong('tao');else if(sec.gate)gateShow();else if((moi||FB_P)&&!fbOn())setTimeout(()=>gdForm(),400);render();
  if(fbOn()){fbShadow();if(het)fbCong('lai');else if(!c.ma)setTimeout(()=>fbSync(),400)}})();
 
 </script>
