@@ -1,0 +1,10 @@
+# Logimi
+App quản lý nhà trọ, tiếng Việt, ưu tiên điện thoại. Chủ dự án: Long. Không tốn phí là ưu tiên số 1.
+
+- `nguon/`: mã giao diện. Sửa ở đây rồi chạy `python3 nguon/build.py` để ghép ra `index.html`. Không sửa tay `index.html`.
+- `may-chu/`: hàm `api` trên Google Cloud (Firestore). Sửa ở đây, vào `main` là GitHub tự deploy (`.github/workflows/deploy.yml`).
+- `du-an.json`: mã dự án Google Cloud. `cai-dat.sh`: lệnh cài một lần trong Cloud Shell, chạy lại được.
+- `thu/`: bộ thử. `bash thu/chay.sh` trước khi gộp.
+- Mã tạo tài khoản chủ và khóa SePay nằm trong Firestore `_he/cai`, không nằm trong mã.
+
+Quy tắc: repo công khai, **không bao giờ** đưa dữ liệu khách thật (tên, CCCD, SĐT), webhook hay khóa vào đây. Đổi giao diện phải đưa mẫu cho Long duyệt trước. Không làm chế độ tối.

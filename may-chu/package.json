@@ -1,0 +1,12 @@
+{
+  "name": "logimi-may-chu",
+  "private": true,
+  "engines": {
+    "node": "22"
+  },
+  "main": "index.js",
+  "dependencies": {
+    "@google-cloud/firestore": "7.11.6",
+    "@google-cloud/functions-framework": "3.5.1"
+  }
+}
