@@ -7,14 +7,14 @@
 'use strict';
 const crypto = require('node:crypto'), zlib = require('node:zlib');
 const ff = require('@google-cloud/functions-framework');
-const { Firestore } = require('@google-cloud/firestore');
+const { Firestore, FieldValue } = require('@google-cloud/firestore');
 
 const E = process.env, db = new Firestore({ ignoreUndefinedProperties: true });
 const ORIGINS = String(E.ORIGIN || 'https://logimidnvn.github.io').split(',');
 const col = c => db.collection(c), refV = () => col('_he').doc('phien_ban');
 const bam = s => crypto.createHash('sha256').update(String(s)).digest('hex');
 const nay = () => new Date().toISOString(), homNay = () => new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10);
-const HAN = 180 * 864e5, KHUC = 900000, GIU_BAN = 14;
+const HAN = 180 * 864e5, KHUC = 900000, GIU_BAN = 20, XOA_NHIEU = 40, GIU_ANH = 30 * 864e5;
 class Loi extends Error { constructor(ma, tin, http) { super(tin); this.ma = ma; this.http = http || 400; } }
 const idOk = (s, n) => typeof s === 'string' && s.length > 0 && s.length <= (n || 120) && !/[\/\s]/.test(s) && !/^\.+$/.test(s) && !/^__.*__$/.test(s);
 
@@ -76,7 +76,7 @@ async function taoChu(q, req) {
 }
 async function xacThuc(req) {
   const ma = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim(), het = () => new Loi('DANG_NHAP', 'Cần đăng nhập lại', 401);
-  if (!ma) throw het();
+  if (!/^[\w-]{43}$/.test(ma)) throw het();
   const h = bam(ma); let p = nhoPhien.get(h);
   if (!p || Date.now() - p.doc > 6e4) {
     const s = await col('phien').doc(h).get(), t = s.exists ? await col('tk').doc(s.data().ten).get() : null;
@@ -118,7 +118,8 @@ async function tai(q) {
   return { v, rv, bot, gem, doi: (await col('du_lieu').where('v', '>', tu).get()).docs.map(gon) };
 }
 /** q.doi: [{ id, j, i, x, v: phiên bản mục lúc máy khách nhận }]. Máy khác vừa sửa cùng mục thì không ghi gì, trả xung để máy khách gộp rồi gửi lại */
-async function luu(q, ai) {
+async function luu(q, p) {
+  const ai = p.ten;
   const ds = Array.isArray(q.doi) ? q.doi : []; if (!ds.length) throw new Loi('TRONG', 'Không có gì để lưu');
   if (ds.length > 5000) throw new Loi('NHIEU', 'Quá nhiều mục trong 1 lần');
   const co = new Set();
@@ -127,6 +128,9 @@ async function luu(q, ai) {
     co.add(d.id); if (!d.x) { if (typeof d.j !== 'string' || d.j.length > 700000) throw new Loi('SAI', 'Mục ' + d.id + ' quá lớn hoặc sai'); try { JSON.parse(d.j); } catch (e) { throw new Loi('SAI', 'Mục ' + d.id + ' không đọc được'); } }
   }
   await saoLuuNgay().catch(e => console.error('[sao_luu]', e && e.message));
+  const soXoa = ds.filter(d => d.x).length;
+  if (soXoa >= XOA_NHIEU && p.vai !== 'chu') throw new Loi('KHONG_QUYEN', 'Chỉ tài khoản chủ xóa được nhiều dữ liệu một lúc', 403);
+  if (soXoa >= XOA_NHIEU || ds.length >= 150) await saoLuu(homNay() + '-' + Date.now().toString(36)); // xóa hoặc thay hàng loạt: chụp lại ngay trước đó, chụp hỏng thì không cho ghi
   return db.runTransaction(async t => {
     const refs = ds.map(d => col('du_lieu').doc(d.id)), [sv, ...cu] = await t.getAll(refV(), ...refs), truoc = (sv.exists && sv.data().v) || 0;
     if (q.dauTien && truoc) return { xung: true, v: truoc };
@@ -142,16 +146,21 @@ let daSao = '';
 async function saoLuuNgay() {
   const n = homNay(); if (daSao === n) return;
   const r = col('sao_luu').doc(n); if ((await r.get()).exists) { daSao = n; return; }
-  const ds = (await col('du_lieu').get()).docs; if (!ds.length) return;
+  if (!await saoLuu(n)) return; daSao = n;
+  const lau = Date.now();
+  for (const [c, k, t] of [['zalo_tin', 'luc', lau - 2 * 864e5], ['sai', 'den', lau], ['phien', 'han', lau]]) { const x = (await col(c).where(k, '<', t).limit(400).get()).docs; await Promise.all(x.map(d => d.ref.delete())); } // tin đã xử lý, lượt sai và phiên đăng nhập hết hạn
+  const anh = (await col('anh').where('xoa', '<', lau - GIU_ANH).limit(50).get()).docs; for (const d of anh) await xoaHan(d);
+}
+async function saoLuu(id) {
+  const ds = (await col('du_lieu').get()).docs; if (!ds.length) return false;
   const g = zlib.gzipSync(JSON.stringify(ds.map(gon).filter(x => !x.x)));
   if (g.length > 1000000) throw new Error('bản sao lưu quá lớn: ' + g.length);
-  await r.set({ luc: nay(), muc: ds.length, d: g }); daSao = n;
+  await col('sao_luu').doc(id).set({ luc: nay(), muc: ds.length, d: g });
   const cu = (await col('sao_luu').select().get()).docs.map(d => d.id).sort().slice(0, -GIU_BAN);
-  await Promise.all(cu.map(i => col('sao_luu').doc(i).delete()));
-  const tin = (await col('zalo_tin').where('luc', '<', Date.now() - 2 * 864e5).limit(400).get()).docs; await Promise.all(tin.map(d => d.ref.delete()));
+  await Promise.all(cu.map(i => col('sao_luu').doc(i).delete())); return true;
 }
 async function dsSaoLuu() { return { ds: (await col('sao_luu').select('luc', 'muc').get()).docs.map(d => Object.assign({ ngay: d.id }, d.data())).sort((a, b) => a.ngay < b.ngay ? 1 : -1) }; }
-async function laySaoLuu(q) { if (!idOk(q.ngay, 10)) throw new Loi('SAI', 'Sai ngày'); const s = await col('sao_luu').doc(q.ngay).get(); if (!s.exists) throw new Loi('KHONG_CO', 'Không có bản này', 404); return { doi: JSON.parse(zlib.gunzipSync(s.data().d).toString()) }; }
+async function laySaoLuu(q) { if (!idOk(q.ngay, 24)) throw new Loi('SAI', 'Sai ngày'); const s = await col('sao_luu').doc(q.ngay).get(); if (!s.exists) throw new Loi('KHONG_CO', 'Không có bản này', 404); return { doi: JSON.parse(zlib.gunzipSync(s.data().d).toString()) }; }
 
 /* ----- ảnh ----- */
 async function luuAnh(q) {
@@ -163,15 +172,18 @@ async function luuAnh(q) {
 }
 async function layAnh(q) {
   if (!idOk(q.id)) throw new Loi('SAI', 'Mã ảnh không đúng');
-  const s = await col('anh').doc(q.id).get(); if (!s.exists || !s.data().goc) return { url: null };
+  const s = await col('anh').doc(q.id).get(); if (!s.exists || !s.data().n) return { url: null };
   const x = s.data(); let u = x.d; for (let i = 1; i < x.n; i++) { const p = await col('anh').doc(q.id + '~' + i).get(); if (!p.exists) return { url: null }; u += p.data().d; }
+  if (x.xoa) await s.ref.update({ goc: true, xoa: FieldValue.delete() }); // dữ liệu vừa khôi phục vẫn cần ảnh này
   return { url: u };
 }
+/** Xóa ảnh: ẩn ngay, 30 ngày sau mới xóa hẳn, phòng khi bấm nhầm */
 async function xoaAnh(q) {
   if (!idOk(q.id)) throw new Loi('SAI', 'Mã ảnh không đúng');
-  const r = col('anh').doc(q.id), s = await r.get(); if (!s.exists) return {};
-  for (let i = 1; i < (s.data().n || 1); i++) await col('anh').doc(q.id + '~' + i).delete(); await r.delete(); return {};
+  const r = col('anh').doc(q.id), s = await r.get(); if (!s.exists || !s.data().goc) return {};
+  await r.update({ goc: false, xoa: Date.now() }); return {};
 }
+async function xoaHan(d) { for (let i = 1; i < (d.data().n || 1); i++) await col('anh').doc(d.id + '~' + i).delete(); await d.ref.delete(); }
 async function dsAnh() { return { ds: (await col('anh').where('goc', '==', true).select().get()).docs.map(d => d.id) }; }
 
 /* ----- ảnh hóa đơn cho bot Zalo: ai có link mới xem được ----- */
@@ -215,15 +227,16 @@ async function tienVao(p) {
       const con = tinh.conLai(h.o, tinh.phanTra(h.o, m.r, props.get(h.o.propId), S)), tong = con.reduce((a, b) => a + b.tien, 0), dung = con.filter(x => x.tien === n && (!m.k || x.k === m.k));
       ung.push({ h, r: m.r, con, phan: m.k && dung.length === 1 ? dung : tong === n ? con : dung.length === 1 ? dung : [] });
     }
-    const khop = ung.filter(u => u.phan.length), gd = { luc: nay(), tien: n, phong: ma[0].r.name, thang: ma[0].thang, kq: 'XONG', cho: false };
+    const khop = ung.filter(u => u.phan.length), gd = { luc: nay(), tien: n, phong: ma[0].r.name, rid: ma[0].r.id, thang: ma[0].thang, kq: 'XONG', cho: false };
     if (khop.length !== 1) { gd.kq = khop.length ? 'TRUNG_PHONG' : ung.length ? 'LECH_TIEN' : daTra ? 'DA_TRA' : 'KHONG_HD'; gd.cho = true; t.set(rG, gd); return gd; }
-    const { h, r, con, phan } = khop[0], v = ((sv.exists && sv.data().v) || 0) + 1, tk = tinh.accs(S).find(a => { const x = String(a.acc || '').replace(/\D/g, ''); return x && (x === vao || x === vao2); }), xong = phan.length === con.length, l = r.ma ? await t.get(col('zalo').doc(r.id)) : null, noi = !!(l && l.exists && l.data().ma === r.ma);
+    const { h, r, con, phan } = khop[0], v = ((sv.exists && sv.data().v) || 0) + 1, tk = tinh.accs(S).find(a => { const x = String(a.acc || '').replace(/\D/g, ''); return x && (x === vao || x === vao2); }), xong = phan.length === con.length, l = r.ma && !h.o.khCu ? await t.get(col('zalo').doc(r.id)) : null, noi = !!(l && l.exists && l.data().ma === r.ma);
     h.o.nhan = (h.o.nhan || []).concat(phan.map(x => { const a = tk || x.acc; return { k: x.k, n: x.tien, acc: a.id, loai: a.loai || '', ngay: homNay(), hc: 'transfer', sp: so }; }));
     if (xong) { h.o.status = 'paid'; h.o.method = 'transfer'; h.o.paidDate = homNay(); if (noi) h.o.cam = nay(); } gd.hd = h.o.id;
     t.set(h.ref, { k: 'invoices', j: JSON.stringify(h.o), i: h.i, v }); t.set(refV(), { v, luc: nay(), ai: 'SePay' }, { merge: true }); t.set(rG, gd);
-    return { kq: 'XONG', r, thang: h.o.month, tenPhan: phan.length === 1 ? phan[0].ten : '', conThieu: con.filter(x => !phan.includes(x)) };
+    return { kq: 'XONG', r, khCu: !!h.o.khCu, thang: h.o.month, tenPhan: phan.length === 1 ? phan[0].ten : '', conThieu: con.filter(x => !phan.includes(x)) };
   });
-  if (kq.kq === 'XONG') await bot.baoPhong(kq.r, `Đã nhận ${bot.tien(n)}${kq.tenPhan ? ' ' + kq.tenPhan.toLowerCase() : ''} phòng ${kq.r.name} tháng ${bot.thangVN(kq.thang)}.${kq.conThieu.length ? '\nCòn lại: ' + kq.conThieu.map(x => x.ten.toLowerCase() + ' ' + bot.tien(x.tien)).join(', ') + '.' : ' Cảm ơn bạn!'}`);
+  if (kq.kq === 'XONG' && kq.khCu) await bot.baoChu(`Đã nhận ${bot.tien(n)}, hóa đơn tháng ${bot.thangVN(kq.thang)} của khách cũ phòng ${kq.r.name}.`);
+  else if (kq.kq === 'XONG') await bot.baoPhong(kq.r, `Đã nhận ${bot.tien(n)}${kq.tenPhan ? ' ' + kq.tenPhan.toLowerCase() : ''} phòng ${kq.r.name} tháng ${bot.thangVN(kq.thang)}.${kq.conThieu.length ? '\nCòn lại: ' + kq.conThieu.map(x => x.ten.toLowerCase() + ' ' + bot.tien(x.tien)).join(', ') + '.' : ' Cảm ơn bạn!'}`);
   else if (kq.cho) await bot.baoChu(`Có ${bot.tien(n)} vào, nội dung phòng ${kq.phong} tháng ${bot.thangVN(kq.thang)}, nhưng ${{ LECH_TIEN: 'không khớp số tiền hóa đơn', DA_TRA: 'hóa đơn đã thanh toán rồi', KHONG_HD: 'chưa có hóa đơn tháng này', TRUNG_PHONG: 'khớp với nhiều phòng' }[kq.kq]}. Mở Logimi, mục Khách báo đã chuyển khoản để xử lý.`);
   return kq.kq;
 }
@@ -232,7 +245,7 @@ async function nhanSePay(req, res) {
   const K = k && (await cai()).sepay; if (!K || !trung(k, K)) return res.status(401).json({ success: false, message: 'Sai khóa' });
   try { return res.status(200).json({ success: true, kq: await tienVao(req.body || {}) }); } catch (e) { console.error('[sepay]', e); return res.status(e.http || 500).json({ success: false }); }
 }
-async function tienCho() { return { ds: (await col('tien').where('cho', '==', true).get()).docs.map(d => { const x = d.data(); return { id: d.id, phong: x.phong, thang: x.thang, tien: x.tien, luc: x.luc, kq: x.kq }; }).sort((a, b) => a.luc < b.luc ? -1 : 1) }; }
+async function tienCho() { return { ds: (await col('tien').where('cho', '==', true).get()).docs.map(d => { const x = d.data(); return { id: d.id, rid: x.rid || '', phong: x.phong, thang: x.thang, tien: x.tien, luc: x.luc, kq: x.kq }; }).sort((a, b) => a.luc < b.luc ? -1 : 1) }; }
 async function tienXong(q) { if (!idOk(q.id, 60)) throw new Loi('SAI', 'Sai số giao dịch'); await col('tien').doc(q.id).update({ cho: false, xem: nay() }); return {}; }
 
 const tinh = require('./tinh');
@@ -240,7 +253,7 @@ const bot = require('./zalo')({ db, col, refV, cai, quenCai: () => { nhoCai = nu
 const gemini = require('./gemini')({ col, refV, cai, quenCai: () => { nhoCai = null; }, Loi, chiChu });
 
 /* ----- cửa vào ----- */
-const LAM = Object.assign({ tai, luu: (q, p) => luu(q, p.ten), luuAnh, layAnh, xoaAnh, dsAnh, luuHD, tienCho, tienXong, dsSaoLuu, laySaoLuu, layRieng, luuRieng }, TK, bot.LENH, gemini);
+const LAM = Object.assign({ tai, luu, luuAnh, layAnh, xoaAnh, dsAnh, luuHD, tienCho, tienXong, dsSaoLuu, laySaoLuu, layRieng, luuRieng }, TK, bot.LENH, gemini);
 ff.http('api', async (req, res) => {
   const o = req.headers.origin; if (o && ORIGINS.includes(o)) { res.set('Access-Control-Allow-Origin', o); res.set('Vary', 'Origin'); }
   try {

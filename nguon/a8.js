@@ -4,7 +4,7 @@ const MA_CHU='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 function maMoi(){const co=new Set(st.rooms.flatMap(r=>[r.ma,...(r.maCu||[])]));for(;;){const a=crypto.getRandomValues(new Uint32Array(6));const s=[...a].map(x=>MA_CHU[x%MA_CHU.length]).join('');if(/\d/.test(s)&&/[A-Z]/.test(s)&&!co.has(s))return s}}
 function doiMa(r){if(r.ma)r.maCu=[r.ma,...(r.maCu||[])].slice(0,5);r.ma=maMoi()}
 /** Phòng chưa có mã thì cấp. Đổi người đứng đầu phòng hoặc trả phòng thì đổi mã: Zalo của khách cũ tự hết hiệu lực */
-function fbCapMa(){let n=0;st.rooms.forEach(r=>{const k=(r.tenants||[])[0]?.id||'';if(!r.ma){doiMa(r);r.maK=k;n++}else if((r.maK||'')!==k){if(r.maK)doiMa(r);r.maK=k;n++}});return n}
+function fbCapMa(){let n=0;st.rooms.forEach(r=>{const k=(r.tenants||[])[0]?.id||'';if(!r.ma){doiMa(r);r.maK=k;n++}else if((r.maK||'')!==k){if(r.maK||(r.maCu||[]).length)st.invoices.forEach(i=>{if(i.roomId===r.id)i.khCu=true}); /* hóa đơn của khách cũ: bot không báo cho khách mới */if(r.maK)doiMa(r);r.maK=k;n++}});return n}
 
 /* Mọi chỗ đang gửi qua Webhook tự chuyển sang bot khi bot đã nối */
 const hookGoc=postHook;
@@ -13,7 +13,7 @@ postHook=async function(p,full){if(!botOn())return hookGoc(p,full);const t=p.mes
  if(t==='zalo_status_query'||t==='zalo_unlink'||(t==='payment_ack'&&!p.confirmed))return {code:200,body:'{"registered":""}'};
  let room=p.room_id;if(t==='payment_ack'){const r=claimRoom({room:p.room_key});room=p.room_id||r?.id}
  if(!room)throw new Error('Mục này không gắn với phòng nào');
- const r=await fbApi('guiZalo',{room,text:p.content,anh:p.invoice_image_url||''});return {code:200,body:'',canhBao:r.canhBao}};
+ const r=await fbApi('guiZalo',{room,inv:p.invoice_id||'',text:p.content,anh:p.invoice_image_url||''});return {code:200,body:'',canhBao:r.canhBao}};
 function botLoi(it,e){const chua=e.ma==='CHUA_NOI';openSheet(()=>`<div class="note e"><b>${chua?'Khách chưa nối Zalo':'Chưa gửi được'}</b><br>${esc(e.message)}</div>${chua?`<p class="sm mut">Gửi lời mời để khách nhắn mã phòng cho bot, chỉ cần một lần.</p><button class="btn pri w" data-act="zkMoi" data-id="${esc(it.roomId)}">${ic('copy')} Sao chép lời mời</button>`:''}<button class="btn w" style="margin-top:8px" data-act="sendA" data-id="${esc(it.key)}">${ic('chat')} Tự gửi bằng Zalo của bạn</button>`,'Gửi Zalo')}
 
 /* ----- Menu › Bot Zalo & SePay ----- */
@@ -64,3 +64,8 @@ function gemXem(){const chu=fbCfg().vai==='chu',on=gemOn(),d=(i,t,s)=>`<div clas
 Object.assign(FORMS,{async gemLuu(d){fbLoi('');const k=(d.khoa||'').trim();if(!k)return gemOn()?toast('Đang dùng khóa đã lưu'):fbLoi('Dán khóa Gemini vào ô trên');try{await fbApi('gemLuu',{khoa:k});fbCfg().gem=true;saveSec();toast('Đã nối Gemini');render();refreshSheet()}catch(e){if(e.need)return fbCong('lai');fbLoi(e.message)}}});
 Object.assign(A,{gemMo:()=>openSheet(()=>gemXem(),'Quét ảnh công tơ'),gemXoa:()=>confirmBox('Ngắt Gemini? Logimi quay lại đọc số công tơ ngay trên máy.',async()=>{try{await fbApi('gemXoa');fbCfg().gem=false;saveSec();render();refreshSheet();toast('Đã ngắt Gemini')}catch(e){toast(e.message)}},'Ngắt')});
 try{render()}catch(e){console.error(e)}
+
+/* Việc thay hoặc xóa toàn bộ dữ liệu: chỉ tài khoản chủ */
+for(const k of ['wipeAll','resetSample','doImport']){const g=A[k];A[k]=e=>fbOn()&&fbCfg().vai!=='chu'?toast('Chỉ tài khoản chủ làm được việc này'):g(e)}
+/* Chưa nhập số tài khoản thì mã QR không dùng được: nhắc trước khi gửi, không gửi mã hỏng cho khách */
+function thieuTK(it){const i=it&&it.invId?Iv(it.invId):null;if(!i||!invTransfer(i)||i.status==='paid'||payParts(i).every(x=>String(x.acc?.acc||'').replace(/\D/g,'')))return false;toast('Chưa nhập số tài khoản nhận tiền. Vào Menu › Tài khoản nhận tiền');return true}

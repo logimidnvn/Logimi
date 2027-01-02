@@ -53,8 +53,8 @@ function statusForm(id){const r=Rm(id);openSheet(()=>`<form data-f="saveStatus" 
  <label class="chk"><input type="checkbox" name="clear"> Trả phòng: xóa người thuê, xe và hợp đồng hiện tại</label><label class="chk"><input type="checkbox" name="refund"> Ghi nhận hoàn cọc ${r.contract?fmt(r.contract.deposit):''} vào tháng ${mShort(today().slice(0,7))}</label>
  <p class="xs mut">Thông tin “khách sắp vào” chỉ dùng khi chọn Sắp vào.</p><button class="btn pri w">${ic('check')} Cập nhật</button></form>`,'Trạng thái phòng '+r.name)}
 function tenantFormHtml(r,t){t=t||{photos:[],nation:'Việt Nam',from:r.contract?.start||today()};
- return `<form data-f="saveTenant" data-id="${r.id}" data-t="${t.id||''}"><div class="note">${ic('id','ic')} Quét ảnh CCCD / Căn cước / VNeID để tự điền. Bộ máy: <b>${ENG[engine(true)]}</b>.</div>
- <div class="btns" style="margin-bottom:10px"><button type="button" class="btn dark" data-act="scanId">${ic('cam')} Quét CCCD / VNeID</button>${t.id?'':`<button type="button" class="btn ol" data-act="demoId">${ic('spark')} Demo quét &amp; lưu</button>`}</div><div id="idStat"></div>
+ return `<form data-f="saveTenant" data-id="${r.id}" data-t="${t.id||''}"><div class="note">${ic('id','ic')} ${fbOn()?'Chụp CCCD / Căn cước / VNeID để lưu vào hồ sơ, rồi nhập các ô bên dưới. Logimi không gửi ảnh này cho AI.':`Quét ảnh CCCD / Căn cước / VNeID để tự điền. Bộ máy: <b>${ENG[engine(true)]}</b>.`}</div>
+ <div class="btns" style="margin-bottom:10px"><button type="button" class="btn dark" data-act="scanId">${ic('cam')} ${fbOn()?'Chụp':'Quét'} CCCD / VNeID</button>${t.id||fbOn()?'':`<button type="button" class="btn ol" data-act="demoId">${ic('spark')} Demo quét &amp; lưu</button>`}</div><div id="idStat"></div>
  <div class="thumbs" id="idThumbs">${(t.photos||[]).map(p=>`<img data-ph="${esc(p)}" alt="Ảnh giấy tờ" data-act="viewPh" data-id="${esc(p)}">`).join('')}</div><input type="hidden" name="photos" value="${esc(JSON.stringify(t.photos||[]))}">
  ${F('Họ tên',I('name',t.name,{req:1}))}<div class="g2">${F('Số điện thoại',I('phone',t.phone,{type:'tel',mode:'tel'}))}${F('Biển số xe',I('plate',t.plate))}</div>
  <div class="g2">${F('Số CCCD',I('idNo',t.idNo,{mode:'numeric'}))}${F('Giới tính',SEL('gender',[['',''],['Nam','Nam'],['Nữ','Nữ']],t.gender))}</div>
@@ -109,7 +109,7 @@ function invInputs(r,m,inv){const s=st.settings;return inv?{elecOld:inv.elecOld,
 function invForm(rid,invId){const r=Rm(rid),inv=invId?Iv(invId):null,m=inv?.month||ui.month,ex=invFor(r,m);if(!inv&&ex)return invView(ex.id);const d=invInputs(r,m,inv),s=st.settings,wm=s.waterMode==='meter';
  openSheet(()=>`<form data-f="saveInv" data-id="${rid}" data-inv="${invId||''}" data-m="${m}" id="invF"><div class="note"><b>${esc(pName(r.propId))} · Phòng ${esc(r.name)}</b> · ${mLbl(m)}<br>${r.status==='family'?'Phòng gia đình: chỉ tính điện':esc(r.tenants.map(t=>t.name).join(', ')||'Chưa có người thuê')}</div>
  <div class="lbl b6" style="margin:12px 0 6px">${ic('bolt','ic')} Chỉ số điện</div><div class="g2">${F('Số cũ',I('elecOld',d.elecOld,{mode:'numeric'}))}<label class="fld"><span>Số mới</span><div class="inw">${I('elecNew',d.elecNew,{mode:'numeric',req:1,ph:'Nhập hoặc quét'})}<button type="button" class="cam" data-act="scanMeter" data-k="elec" aria-label="Chụp hoặc tải ảnh đồng hồ điện">${ic('cam')}</button></div></label></div>
- <div class="btns" style="margin:6px 0"><button type="button" class="btn sm ol" data-act="demoMeter">${ic('spark')} Demo quét công tơ điện tử</button></div><div id="elecStat"></div><input type="hidden" name="meterPhoto" value="${esc(d.meterPhoto||'')}"><input type="hidden" name="scan" value="">
+ ${fbOn()?'':`<div class="btns" style="margin:6px 0"><button type="button" class="btn sm ol" data-act="demoMeter">${ic('spark')} Demo quét công tơ điện tử</button></div>`}<div id="elecStat"></div><input type="hidden" name="meterPhoto" value="${esc(d.meterPhoto||'')}"><input type="hidden" name="scan" value="">
  ${wm&&r.status!=='family'?`<div class="lbl b6" style="margin:12px 0 6px">${ic('drop','ic')} Chỉ số nước</div><div class="g2">${F('Số cũ',I('waterOld',d.waterOld,{mode:'numeric'}))}<label class="fld"><span>Số mới</span><div class="inw">${I('waterNew',d.waterNew,{mode:'numeric',req:1})}<button type="button" class="cam" data-act="scanMeter" data-k="water" aria-label="Chụp ảnh đồng hồ nước">${ic('cam')}</button></div></label></div><div id="waterStat"></div><input type="hidden" name="waterPhoto" value="${esc(d.waterPhoto||'')}">`:''}
  ${r.status!=='family'?`<div class="g2">${F('Số người',I('people',d.people,{type:'number',min:0}))}${F('Số xe',I('vehicles',d.vehicles,{type:'number',min:0}))}</div>`:''}
  <div class="fld"><span class="lbl b6">Khoản khác (số âm = giảm trừ)</span>${rowsTpl('ex',d.extras,['Tên khoản','Số tiền'])}</div>
@@ -159,8 +159,8 @@ function zaloSheet(it,content,tone){const inv=it.invId?Iv(it.invId):null,url=inv
  ${ph?`<a class="btn pri w" style="min-height:52px;margin-top:6px" href="https://zalo.me/${ph}" target="_blank" rel="noopener" data-act="zaloGo">${ic('chat')} Copy & mở Zalo ${esc(it.phone)}</a>`:`<div class="note e">Khách chưa có số điện thoại. Thêm SĐT trong hồ sơ phòng.</div>`}
  <div class="btns" style="margin-top:8px"><button class="btn" data-act="zaloCopy">${ic('copy')} Chỉ sao chép</button><button class="btn" data-act="zaloManual">${ic('check')} Đã nhắc trực tiếp</button></div>
  <p class="xs mut">Liên kết: https://zalo.me/${esc(ph||'…')}</p>`,'Gửi Zalo · '+(Rm(it.roomId)?.name||''))}
-async function autoSend(it,content,tone,quiet){const pl=payloadOf(it,content,tone);pl.invoice_image_url='';
- if(it.invId&&Iv(it.invId)&&(gdOn()||fbOn())&&!window.claude){try{pl.invoice_image_url=await gdInvoiceUrl(Iv(it.invId),!quiet)}catch(e){pl.invoice_image_url='';if(!quiet)toast('Chưa gửi được ảnh hóa đơn: '+String(e.message||e).slice(0,60))}}
+async function autoSend(it,content,tone,quiet){if(thieuTK(it))return {ok:false,err:'Chưa nhập số tài khoản nhận tiền',cfg:true};const pl=payloadOf(it,content,tone);pl.invoice_image_url='';
+ if(it.invId&&Iv(it.invId)&&fbOn()&&!window.claude){try{pl.invoice_image_url=await gdInvoiceUrl(Iv(it.invId),!quiet)}catch(e){pl.invoice_image_url='';if(!quiet)toast('Chưa gửi được ảnh hóa đơn: '+String(e.message||e).slice(0,60))}}
  try{const r=await postHook(pl);logRemind(it,{tone,channel:'webhook',status:'ok',code:r.code,content});if(!quiet)toast(botOn()?(r.canhBao||'Đã gửi qua bot Zalo'):'Gửi thành công (HTTP '+r.code+')');return {ok:true,code:r.code}}
  catch(e){if(!e.cfg)logRemind(it,{tone,channel:'webhook',status:'fail',err:e.message.slice(0,140),content});if(!quiet&&botOn())botLoi(it,e);else if(!quiet)openSheet(()=>`<div class="note e"><b>Gửi thất bại</b><br>${esc(e.message)}</div><p class="sm mut">Bạn có thể sao chép payload để kiểm tra trong n8n / Make, hoặc chuyển sang chế độ A gửi bằng Zalo.</p><textarea class="in" id="plTxt" style="min-height:200px" readonly>${esc(JSON.stringify(pl,null,2))}</textarea><div class="btns" style="margin-top:8px"><button class="btn" data-act="copyEl" data-el="plTxt">${ic('copy')} Copy payload</button><button class="btn pri" data-act="sendA" data-id="${esc(it.key)}">${ic('chat')} Gửi bằng Zalo</button></div>`,'Webhook lỗi');return {ok:false,err:e.message,cfg:!!e.cfg}}}
 function sendItem(it,content,tone){tone=tone||ui.tone||st.settings.ai.tone;content=content??compose(it,tone);QCACHE[it.key]=it;
@@ -170,7 +170,7 @@ function previewSheet(it){let tone=ui.tone||st.settings.ai.tone;window.__PIT=it;
  ${(st.settings.ai.customTpl||[]).length?F('Chèn mẫu của bạn',`<select class="in" data-chg="pTpl"><option value="">— chọn —</option>${st.settings.ai.customTpl.map(c=>`<option value="${esc(c.id)}">★ ${esc(c.name)}</option>`).join('')}</select>`):''}
  <textarea class="in" id="pTxt" style="min-height:200px">${esc(compose(it,tone))}</textarea><div id="pStat"></div>
  <div class="btns" style="margin-top:8px"><button class="btn" data-act="aiRewrite">${ic('spark')} Viết lại bằng AI</button><button class="btn pri" data-act="pSend">${st.settings.ai.mode==='B'?ic('send')+' Gửi Zalo':ic('chat')+' Gửi Zalo'}</button></div>
- <p class="xs mut">AI: ${ENG[engine(false)]}. Payload webhook gồm room_id, tenant_name, phone, message_type, content, amount, qr_data, timestamp.</p>`,'Xem & sửa tin nhắn')}
+ ${fbOn()?'':`<p class="xs mut">AI: ${ENG[engine(false)]}. Payload webhook gồm room_id, tenant_name, phone, message_type, content, amount, qr_data, timestamp.</p>`}`,'Xem & sửa tin nhắn')}
 let BULK=null;
 function bulkStart_old(items,tone){items=items.filter(Boolean);if(!items.length)return toast('Không có mục nào');tone=tone||ui.tone||st.settings.ai.tone;BULK={items,i:0,tone,res:{}};
  if(st.settings.ai.mode==='B')openSheet(bulkB,'Gửi hàng loạt · Webhook');else openSheet(bulkA,'Gửi lần lượt · Zalo')}
@@ -195,7 +195,7 @@ function bulkScanSheet(){BS=BS&&BS.m===ui.month?BS:{m:ui.month,rows:[],busy:fals
  ${BS.rows.length?`<button class="btn pri w" style="margin-top:12px" data-act="bsApply" ${BS.busy?'disabled':''}>${ic('check')} Lập / cập nhật hóa đơn (${BS.rows.filter(x=>x.use).length})</button>`:''}`},'Quét hàng loạt ảnh đồng hồ')}
 async function bsPick(){const files=await pickFiles({multiple:true});if(!files.length)return;BS.busy=true;const m=BS.m;refreshSheet();
  const cand=st.rooms.filter(r=>inP(r.propId)&&needInv(r,m)).sort(byRoom),taken=new Set(BS.rows.map(x=>x.roomId).filter(Boolean)),demoQ=cand.filter(r=>!invFor(r,m)&&!taken.has(r.id));
- for(const f of files){const row={use:true};BS.rows.push(row);try{const hintR=engine(true)==='demo'&&!gemOn()?demoQ.shift():null;const res=await scanMeter(f,'elec',hintR?{old:lastRead(st,hintR,m),avg:avgUse(hintR,m)||110,room:hintR.name}:{});
+ for(const f of files){const row={use:true};BS.rows.push(row);try{const hintR=engine(true)==='demo'&&!fbOn()?demoQ.shift():null;const res=await scanMeter(f,'elec',hintR?{old:lastRead(st,hintR,m),avg:avgUse(hintR,m)||110,room:hintR.name}:{});
   row.url=res.img.keep.url;row.reading=res.reading;row.conf=res.confidence;row.label=res.room_label;row.engine=res.engine;
   const lab=noDia(res.room_label||'').toLowerCase().replace(/\s|phong/g,'');const ms=lab?cand.filter(r=>noDia(r.name).toLowerCase().replace(/\s/g,'')===lab&&!taken.has(r.id)):[],match=ms.length===1?ms[0]:null; /* 2 cơ sở trùng tên phòng: để người dùng chọn */
   row.roomId=match?.id||hintR?.id||'';if(row.roomId)taken.add(row.roomId);if(res.reading==null){row.err='Không đọc được chỉ số'+(res.note?': '+res.note:'');row.use=false}if(!row.roomId)row.use=false}
@@ -432,7 +432,7 @@ const A={
   confirmBox(`Thay dữ liệu hiện tại bằng tệp sao lưu (${data.props.length} cơ sở, ${data.rooms.length} phòng)?`,async()=>{st=migrate(data);if(o.photos)for(const [k,v] of Object.entries(o.photos))if(typeof v==='string'&&v.startsWith('data:image'))await PH.put(k,v);ui.pid='all';saveUi();SH=[];gateOff();done('Đã nhập dữ liệu')},'Nhập',false)}
   catch(x){box.innerHTML=`<div class="note e">Lỗi: ${esc(x.message)}</div>`}},
  resetSample:()=>confirmBox('Thay toàn bộ dữ liệu bằng dữ liệu mẫu?',()=>{st=seed();ui.pid='all';saveUi();SH=[];gateOff();done('Đã nạp dữ liệu mẫu')},'Nạp mẫu'),
- wipeAll:()=>confirmBox(`Xóa toàn bộ dữ liệu (cơ sở, phòng, hóa đơn, ảnh)? Nếu đang bật đồng bộ ${fbCo()?'Firebase, bản trên Firebase':'Google Drive, bản trên Drive'} cũng bị ghi đè. Hãy xuất sao lưu trước.`,()=>{st=migrate({props:[],rooms:[]});PH.clear();ui.pid='all';saveUi();SH=[];done('Đã xóa toàn bộ')},'Xóa hết'),
+ wipeAll:()=>confirmBox(`Xóa toàn bộ dữ liệu (cơ sở, phòng, hóa đơn, ảnh)? Nếu đang bật đồng bộ Firebase, bản trên Firebase cũng bị ghi đè. Hãy xuất sao lưu trước.`,()=>{st=migrate({props:[],rooms:[]});PH.clear();ui.pid='all';saveUi();SH=[];done('Đã xóa toàn bộ')},'Xóa hết'),
 };
 
 /* ---------- Sự kiện ---------- */
@@ -454,7 +454,7 @@ const TABS=['home','rooms','bill','report','menu'];
 (function init(){st=lsGet(KEY);const FIRST=!st||!Array.isArray(st.rooms);if(FIRST)st=seed();migrate(st);
  ui=Object.assign({tab:'home',pid:'all',rv:'list',bf:'all',rp:'cash',rm:'month',cf:'all',rf:'all',rq:'',tone:''},lsGet(UIK)||{});ui.month=today().slice(0,7);ui.cd='';if(ui.pid!=='all'&&!P(ui.pid))ui.pid='all';if(!VIEWS[ui.tab])ui.tab='home';
  sec=Object.assign({engine:'auto',model:'claude-sonnet-5-5',apiKey:'',webhook:'',hookKey:'',hookSecret:''},lsGet(SECK)||{});
- if(!window.claude&&!sec.gateDone&&!(sec.gd&&sec.gd.on)&&(FIRST||(st.props.some(p=>p.id==='cb')&&st.props.some(p=>p.id==='ba')))){sec.gate=true;saveSec()}
+ if(!window.claude&&!sec.gateDone&&(FIRST||(st.props.some(p=>p.id==='cb')&&st.props.some(p=>p.id==='ba')))){sec.gate=true;saveSec()}
  save();render();
  (async()=>{try{if(window.claude&&typeof window.claude.use==='function'){const [d,s]=await Promise.all([window.claude.use('downloads').catch(()=>null),window.claude.use('sample').catch(()=>null)]);DL=d;SAMPLE=s;if(s){const l=await s.limits().catch(()=>null);SAMPLE_IMG=!!(l&&l.images)}if(['menu','ai'].includes(ui.tab))render()}}catch(e){}})()})();
 
