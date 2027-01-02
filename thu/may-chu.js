@@ -3,11 +3,13 @@ const g=async(lam,o={},tk=T)=>{const r=await fetch(B,{method:'POST',headers:{'Co
 const sp=async(b,k='khoa')=>{const r=await fetch(B+'/sepay',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Apikey '+k},body:JSON.stringify(b)});return {s:r.status,...await r.json()}};
 (async()=>{let r;
 r=await g('tai',{},'');ok('chưa đăng nhập bị chặn',r.s===401,r);r=await g('tai',{},'bua');ok('phiên bịa bị chặn',r.s===401,r);
-const M='a'.repeat(48);
+const M='a'.repeat(48),D='d'.repeat(48);
 r=await g('dangNhap',{ten:'long',mk:'nhatro'});ok('chưa có tài khoản nào thì nói rõ',r.ma==='CHUA_CO',r);r=await g('taoChu',{ma:'b'.repeat(48),ten:'ke',mk:'matkhau dai'});ok('mã tạo chủ sai bị chặn',r.s===403,r);r=await g('taoChu',{ten:'ke',mk:'matkhau dai'});ok('thiếu mã bị chặn',r.s===403,r);
 r=await g('taoChu',{ma:M,ten:'Long',mk:'123'});ok('mật khẩu ngắn bị chặn',r.s===400,r);r=await g('taoChu',{ma:M,ten:'long',mk:'12345678'});ok('mật khẩu dễ đoán bị chặn',r.s===400,r);r=await g('taoChu',{ma:M,ten:'long',mk:'123456'});ok('123456 bị chặn',r.s===400,r);r=await g('taoChu',{ma:M,ten:'long',mk:'abc12'});ok('5 ký tự bị chặn',r.s===400,r);
-r=await g('taoChu',{ma:M,ten:'Long',mk:'nha tro 88'});ok('tạo chủ',r.vai==='chu'&&r.ten==='long',r);T=r.phien;const T0=T;
-r=await g('taoChu',{ma:M,ten:'long',mk:'nha tro 99'});ok('mã chỉ dùng 1 lần',r.s===403,r);
+r=await g('taoChu',{ma:'e'.repeat(48),ten:'ke',mk:'nha tro 88'});ok('mã mở đầu hết hạn bị chặn',r.ma==='SAI_MA',r);r=await g('taoChu',{ma:D,ten:'long',mk:'123456'});ok('mã mở đầu vẫn chặn mật khẩu dễ',r.ma==='SAI_MK',r);
+const hai=await Promise.all([1,2,3].map(()=>g('taoChu',{ma:D,ten:'Long',mk:'nha tro 88'})));ok('hai người mở cùng lúc: chỉ 1 chủ',hai.filter(x=>x.ok).length===1,hai);
+r=hai.find(x=>x.ok);ok('tạo chủ bằng mã mở đầu',r.vai==='chu'&&r.ten==='long',r);T=r.phien;const T0=T;
+r=await g('taoChu',{ma:M,ten:'long',mk:'nha tro 99'});ok('mã chỉ dùng 1 lần',r.s===403,r);r=await g('taoChu',{ma:D,ten:'long',mk:'nha tro 99'});ok('đã có chủ thì mã mở đầu vô dụng, không đặt lại được mật khẩu',r.s===403,r);
 r=await g('dangNhap',{ten:'long',mk:'sai sai sai'});ok('sai mật khẩu',r.s===401,r);r=await g('dangNhap',{ten:{a:1},mk:['x']});ok('kiểu lạ không làm sập',r.s===401,r);
 r=await g('dangNhap',{ten:' LONG ',mk:'nha tro 88'});ok('đăng nhập không phân biệt hoa thường',r.s===200,r);
 r=await g('themTK',{ten:'vo',mk:'nhatro'});ok('thêm tài khoản 6 ký tự',r.ok,r);await g('datLaiMK',{ten:'vo',mk:'mat khau vo'});ok('đặt lại',r.ok,r);r=await g('themTK',{ten:'vo',mk:'mat khau vo'});ok('trùng tên bị chặn',r.ma==='TRUNG',r);

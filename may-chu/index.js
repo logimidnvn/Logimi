@@ -56,17 +56,21 @@ async function dangNhap(q, req) {
   await Promise.all(khoaSai(ten, req).map(([k]) => col('sai').doc(k).delete()));
   return { phien: await moPhien(ten, q, req), ten, vai: t.vai };
 }
+/** mo-dau.json: bản băm của mã tạo chủ đầu tiên, có hạn, chỉ có tác dụng khi hệ thống CHƯA có tài khoản chủ. Không đặt lại được mật khẩu */
+const MO_DAU = (() => { try { return process.env.MO_DAU ? JSON.parse(process.env.MO_DAU) : require('./mo-dau.json'); } catch (e) { return []; } })();
 /** Mã trong link của lệnh cài, dùng 1 lần: tạo tài khoản chủ, hoặc đặt lại mật khẩu chủ khi quên */
 async function taoChu(q, req) {
-  const c = await cai(true), m = String(q.ma || ''); if (!c.ma || !/^[a-f0-9]{32,}$/.test(m) || !trung(bam(m), c.ma)) throw new Loi('SAI_MA', 'Link tạo tài khoản đã dùng hoặc không đúng. Chạy lại lệnh cài để lấy link mới', 403);
+  const c = await cai(true), m = String(q.ma || ''), hop = /^[a-f0-9]{48}$/.test(m), cu = hop && !!c.ma && trung(bam(m), c.ma), dau = hop && !cu && MO_DAU.some(x => x.han > Date.now() && trung(bam(m), x.bam)); if (!cu && !dau) throw new Loi('SAI_MA', 'Link tạo tài khoản đã dùng hoặc không đúng. Chạy lại lệnh cài để lấy link mới', 403);
   const ten = tenOk(q.ten), b = await taoBam(mkOk(q.mk, ten));
   await db.runTransaction(async t => {
     const rC = col('_he').doc('cai'), [sc, sk, chu] = await Promise.all([t.get(rC), t.get(col('tk').doc(ten)), t.get(col('tk').where('vai', '==', 'chu'))]);
-    if (sc.data().ma !== c.ma) throw new Loi('SAI_MA', 'Link tạo tài khoản đã dùng', 403);
+    if (dau && !chu.empty) throw new Loi('SAI_MA', 'Tài khoản chủ đã được tạo rồi. Hãy đăng nhập', 403);
+    if (cu && sc.data().ma !== c.ma) throw new Loi('SAI_MA', 'Link tạo tài khoản đã dùng', 403);
     if (!chu.empty && chu.docs[0].id !== ten) throw new Loi('CO_CHU', 'Tài khoản chủ đã có, tên là "' + chu.docs[0].id + '". Nhập đúng tên đó để đặt lại mật khẩu');
     if (chu.empty && sk.exists) throw new Loi('TRUNG', 'Tên này đã có');
+    if (dau) t.create(col('_he').doc('chu_dau'), { ten, luc: nay() }); // chốt: 2 người mở link cùng lúc thì chỉ 1 người tạo được
     t.set(col('tk').doc(ten), Object.assign({ vai: 'chu', khoa: false, luc: nay() }, b)); t.set(rC, { ma: '' }, { merge: true });
-  });
+  }).catch(e => { if (e && e.code === 6) throw new Loi('SAI_MA', 'Tài khoản chủ đã được tạo rồi. Hãy đăng nhập', 403); throw e; });
   nhoCai = null; await dongPhien(col('phien').where('ten', '==', ten));
   return { phien: await moPhien(ten, q, req), ten, vai: 'chu' };
 }
