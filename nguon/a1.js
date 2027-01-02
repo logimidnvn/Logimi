@@ -291,6 +291,17 @@ const unpaidUpTo=m=>st.invoices.filter(i=>i.status==='unpaid'&&i.month<=m&&inP(i
 const accs=()=>st.settings.accounts||[];
 const accById=id=>accs().find(a=>a.id===id);
 const defAcc=pid=>accById(P(pid)?.accId)||accById(st.settings.defAcc)||accs()[0]||{id:'',bank:'MB',acc:'',holder:''};
-const invAcc=inv=>accById(inv.accId)||defAcc(inv.propId);
+const roomAcc=r=>accById(r?.accId)||defAcc(r?.propId);
+const invAcc=inv=>accById(inv.accId)||accById(Rm(inv.roomId)?.accId)||defAcc(inv.propId);
+/* Tài khoản hộ kinh doanh: 2 mã QR (tiền phòng vào hộ kinh doanh, điện nước dịch vụ vào cá nhân). Còn lại: 1 mã QR. Phải giống may-chu/tinh.js */
+const LOAI={hkd:'Hộ kinh doanh',cn:'Cá nhân'};
+const accSinh=()=>{const d=accById(st.settings.defAcc);return d&&d.loai==='cn'?d:accs().find(a=>a.loai==='cn')};
+const invRent=inv=>sum((inv.items||[]).filter(i=>i.name==='Tiền phòng'),i=>i.amount);
+function payParts(inv){const a=invAcc(inv),c=accSinh(),tong=Math.round(inv.total),ph=Math.round(invRent(inv));
+ if(a.loai==='hkd'&&c&&ph>0&&tong-ph>0)return [{k:'P',ten:'Tiền phòng',acc:a,tien:ph},{k:'D',ten:'Điện, nước, dịch vụ',acc:c,tien:tong-ph}];return [{k:'',ten:'',acc:a,tien:tong}]}
+function partsLeft(inv){const ps=payParts(inv),nh=inv.nhan||[],co=new Set(nh.map(n=>n.k));if(co.has(''))return [];if(nh.length&&ps.length===1&&!ps[0].k){const t=ps[0].tien-sum(nh,n=>n.n);return t>0?[Object.assign({},ps[0],{tien:t})]:[]}return ps.filter(x=>!co.has(x.k))}
+function markPaid(inv,method,date){date=date||today();inv.nhan=(inv.nhan||[]).concat(partsLeft(inv).map(x=>({k:x.k,n:x.tien,acc:x.acc.id,loai:x.acc.loai||'',ngay:date,hc:method})));inv.status='paid';inv.method=method;inv.paidDate=date}
+/* Phần hiện mã QR: còn nợ thì hiện phần chưa trả, trả xong thì hiện đủ như cũ */
+const partsShow=inv=>{const l=inv.status==='unpaid'?partsLeft(inv):[];return l.length?l:payParts(inv)};
 const invTransfer=inv=>inv.transfer!==false;
 const accLabel=a=>(a.label?a.label+' — ':'')+bankOf(a.bank)[0]+' · '+a.acc;

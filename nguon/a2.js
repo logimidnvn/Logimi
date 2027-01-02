@@ -17,7 +17,8 @@ function pickFiles(opts={}){if(DEMO_RUN)return demoImg(opts.capture?'meter':'id'
 function engine(needImg=true){const m=sec.engine||'auto';
  if(m==='demo')return 'demo';if(m==='api')return sec.apiKey?'api':'demo';if(m==='claude')return SAMPLE&&(!needImg||SAMPLE_IMG)?'claude':'demo';
  if(SAMPLE&&(!needImg||SAMPLE_IMG))return 'claude';if(sec.apiKey)return 'api';return 'demo'}
-const ENG={claude:'Claude trong ứng dụng',api:'Claude API (key riêng)',demo:'Demo giả lập',ocr:'OCR trên máy (miễn phí)'};
+const ENG={claude:'Claude trong ứng dụng',api:'Claude API (key riêng)',demo:'Demo giả lập',ocr:'OCR trên máy (miễn phí)',gemini:'Gemini (miễn phí)'};
+const engTen=()=>gemOn()?ENG.gemini:fbOn()&&engine(true)==='demo'?ENG.ocr:ENG[engine(true)];
 /* ---- Đọc ảnh không dùng AI: QR của CCCD + OCR chữ số công tơ ---- */
 const TESS_URL='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
 const loadScript=(u,g)=>window[g]?Promise.resolve(window[g]):new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=()=>window[g]?ok(window[g]):no(new Error('Không tải được thư viện đọc ảnh'));s.onerror=()=>no(new Error('Không tải được thư viện đọc ảnh (cần có mạng lần đầu)'));document.head.appendChild(s)});
@@ -98,7 +99,9 @@ async function ocrMeter(file,hint){const src=await fileCanvas(file,1400),old0=+h
  const ok=cand.filter(x=>x.n>=old&&(!old||x.n-old<=lim)),pool=ok.length?ok:cand;
  const sc=x=>x.cf+Math.min(.3,.1*(votes[x.n]-1))+(x.len>=4?.1:0)+(old&&x.len===String(old).length?.15:0);const best=pool.sort((a,b)=>sc(b)-sc(a))[0];
  return {reading:best.n,confidence:Math.min(.95,Math.max(0,sc(best)*(ok.length?1:.6)))}}
-async function scanMeter(file,kind,hint){const img=await prepImg(file);const e=DEMO_RUN?'demo':engine(true);
+async function scanMeter(file,kind,hint){const img=await prepImg(file);
+ if(!DEMO_RUN&&gemOn()){const g=await gemDoc(img.send.url,kind);if(g&&g.reading!=null)return {reading:g.reading,confidence:g.confidence,room_label:g.room_label||null,meter_type:g.meter_type,note:'Đọc bằng Gemini, hãy đối chiếu với ảnh trước khi lưu.',img,engine:'gemini'}}
+ const e=DEMO_RUN?'demo':engine(true);
  if(!DEMO_RUN&&!(e==='demo'&&window.claude)&&(e==='demo'||!sec.camAI)){let o;try{o=await ocrMeter(file,hint)}catch(x){if(e==='demo')throw x;o=null}
   if(o&&o.reading!=null&&(o.confidence>=.5||e==='demo'))return {reading:o.reading,confidence:o.confidence,room_label:null,meter_type:kind==='water'?'water':'electric',note:'Đọc bằng OCR miễn phí trên máy — hãy đối chiếu với ảnh trước khi lưu.',img,engine:'ocr'};
   if(e==='demo')throw new Error('OCR chưa đọc được số. Chụp gần, thẳng và đủ sáng hơn, hoặc nhập tay.')}
@@ -107,7 +110,7 @@ async function scanMeter(file,kind,hint){const img=await prepImg(file);const e=D
  const rd=j.reading==null||j.reading===''?null:parseInt(String(j.reading).replace(/\D/g,''),10);
  return {reading:Number.isFinite(rd)?rd:null,confidence:Math.max(0,Math.min(1,+j.confidence||0)),room_label:j.room_label||null,meter_type:j.meter_type||'unknown',note:j.note||'',img,engine:e}}
 async function scanId(files){const imgs=[];for(const f of files.slice(0,2))imgs.push(await prepImg(f));
- const e=DEMO_RUN?'demo':engine(true);if(!DEMO_RUN&&e==='demo'&&!window.claude)throw new Error('Quét CCCD cần bật AI Vision (Cài đặt AI). Hoặc bạn nhập tay các ô bên dưới.');
+ const e=DEMO_RUN?'demo':engine(true);if(!DEMO_RUN&&e==='demo'&&fbOn())return {data:{tay:1},imgs,engine:e};if(!DEMO_RUN&&e==='demo'&&!window.claude)throw new Error('Quét CCCD cần bật AI Vision (Cài đặt AI). Hoặc bạn nhập tay các ô bên dưới.');
  if(e==='demo'){await sleep(1100);const fam=['Nguyễn','Trần','Lê','Phạm','Hoàng','Võ'],mid=['Văn','Thị','Minh','Ngọc','Quốc','Thu'],gv=['An','Bảo','Chi','Dũng','Hà','Khánh','Linh','Nam'];const r=n=>Math.floor(Math.random()*n);
   if(DEMO_RUN)return {data:{doc_type:'CCCD',full_name:'Nguyễn Văn An',id_number:'079090001234',dob:'1990-02-01',gender:'Nam',nationality:'Việt Nam',hometown:'Long An',permanent_address:'12 Lê Lợi, Q.1, TP.HCM',issue_date:'2021-03-15',expiry_date:'2030-02-01',issued_by:'Cục CS QLHC về TTXH',confidence:.95,note:'Ảnh mẫu demo — không phải giấy tờ thật.'},imgs,engine:e};
   const g=r(2)?'Nam':'Nữ',y=1985+r(18);return {data:{doc_type:'CCCD',full_name:fam[r(6)]+' '+mid[r(6)]+' '+gv[r(8)],id_number:'0'+(79+r(10))+String(r(2))+String(y).slice(2)+String(r(1e6)).padStart(6,'0'),dob:y+'-'+pad(1+r(12))+'-'+pad(1+r(28)),gender:g,nationality:'Việt Nam',hometown:'Xã Mỹ Hòa, huyện Mỹ Đức, tỉnh Long An',permanent_address:r(2)?'123 Nguyễn Văn Cừ, P.4, Q.5, TP.HCM':'Ấp Bình Thạnh, xã Bình Hòa, Châu Thành, An Giang',issue_date:'2022-0'+(1+r(8))+'-1'+r(9),expiry_date:(y+40)+'-01-01',issued_by:'Cục CS QLHC về TTXH',confidence:.9,note:'Dữ liệu giả lập (Demo) — không phải thông tin thật.'},imgs,engine:e}}
@@ -119,7 +122,7 @@ const TONES={gentle:'Nhẹ nhàng',pro:'Chuyên nghiệp',firm:'Nghiêm túc'};
 function bankLine(a){a=a||defAcc();return `${bankOf(a.bank)[2]} – STK ${a.acc} – ${a.holder}`}
 function compose_base(it,tone){const s=st.settings,r=Rm(it.roomId),p=P(r?.propId)||{},ten=given(it.tenant)||'bạn',phong=r?.name||'',cs=p.name||'';
  const inv=it.invId?Iv(it.invId):null,th=inv?mShort(inv.month):'',tien=inv?fmt(inv.total):'',han=it.due?dLbl(it.due):'',nd=inv?qrContent(inv):'';
- const pay=(inv&&!invTransfer(inv))?'':`\nChuyển khoản: ${bankLine(inv?invAcc(inv):defAcc(r?.propId))}\nNội dung: ${nd}`;
+ const two=inv&&partsShow(inv),pay=(inv&&!invTransfer(inv))?'':two&&(two.length>1||two[0].k)?payLines(inv):`\nChuyển khoản: ${bankLine(inv?invAcc(inv):defAcc(r?.propId))}\nNội dung: ${nd}`;
  if(it.type==='due'){
   if(tone==='gentle')return `Chào ${ten} ơi, ${cs} gửi ${ten} hóa đơn phòng ${phong} tháng ${th} là ${tien} nhé. Hạn đóng là ngày ${han}, ${ten} sắp xếp giúp mình nha. Có gì cần hỏi cứ nhắn mình.${pay}\n${s.thanks||'Cảm ơn bạn!'}`;
   if(tone==='pro')return `Kính gửi anh/chị ${it.tenant},\n${cs} xin thông báo tiền phòng ${phong} tháng ${th}: ${tien}.\nHạn thanh toán: ${han}.${pay}\nAnh/chị vui lòng kiểm tra hóa đơn đính kèm. Trân trọng.`;
@@ -136,10 +139,11 @@ function compose_base(it,tone){const s=st.settings,r=Rm(it.roomId),p=P(r?.propId
  if(tone==='gentle')return `Chào ${ten}, ${cs} xin báo: ${body} Mong ${ten} thông cảm nha, cảm ơn nhiều!`;
  if(tone==='pro')return `Kính gửi anh/chị ${it.tenant} (phòng ${phong}),\n${cs} xin thông báo: ${body}\nMọi thắc mắc vui lòng liên hệ quản lý. Trân trọng.`;
  return `THÔNG BÁO – ${cs}\nPhòng ${phong}: ${body}\nĐề nghị anh/chị chủ động sắp xếp và tuân thủ.`}
-const qrContent=inv=>{const r=Rm(inv.roomId);return noDia(`Phong ${r?.name||''} T${inv.month.slice(5)} ${inv.month.slice(0,4)}`).slice(0,25)};
+const qrContent=(inv,k)=>{const r=Rm(inv.roomId);if(r?.ma&&fbOn())return `${r.ma}${k?' '+k:''} T${inv.month.slice(5)} ${inv.month.slice(0,4)}`;return noDia(`Phong ${r?.name||''} T${inv.month.slice(5)} ${inv.month.slice(0,4)}`).slice(0,25)};
 function invText(inv){const r=Rm(inv.roomId),p=P(inv.propId)||{},s=st.settings;let t=`THÔNG BÁO TIỀN PHÒNG ${mLbl(inv.month).toUpperCase()}\n${p.name} – Phòng ${r?.name||''}\n`;
  inv.items.forEach((it,k)=>{t+=`${k+1}. ${it.name}${it.meter?`: ${num(it.meter[0])} - ${num(it.meter[1])} = ${num(it.meter[2])} ${it.unit}`:it.detail?` (${it.detail})`:''}: ${fmt(it.amount)}\n`});
- t+=`TỔNG CỘNG: ${fmt(inv.total)}\nHạn thanh toán: ${dLbl(inv.due||dueFor(r||{},inv.month,inv.created))}${invTransfer(inv)?`\nChuyển khoản: ${bankLine(invAcc(inv))}\nNội dung: ${qrContent(inv)}`:''}\n${s.thanks||''}`;return t}
+ t+=`TỔNG CỘNG: ${fmt(inv.total)}\nHạn thanh toán: ${dLbl(inv.due||dueFor(r||{},inv.month,inv.created))}${invTransfer(inv)?(partsShow(inv)[0].k?payLines(inv):`\nChuyển khoản: ${bankLine(invAcc(inv))}\nNội dung: ${qrContent(inv)}`):''}\n${s.thanks||''}`;return t}
+const payLines=inv=>partsShow(inv).map((x,i)=>`\n${i+1}. ${x.ten}: ${fmt(x.tien)}\n${bankLine(x.acc)}\nNội dung: ${qrContent(inv,x.k)}`).join('');
 
 /* Hàng đợi nhắc việc tự phân nhóm */
 function repTenant(r){const a=(r?.tenants||[]).filter(t=>t&&t.name&&!/chưa ghi tên/i.test(t.name));return a[0]||null}
@@ -177,7 +181,7 @@ const HST={ok:['Thành công','c-g'],fail:['Thất bại','c-r'],opened:['Đã m
 
 /* Ảnh hóa đơn (canvas) để gửi Zalo */
 function invCanvas(inv){const r=Rm(inv.roomId),p=P(inv.propId)||{},s=st.settings,W=720,ff='"Be Vietnam Pro",Arial,sans-serif';
- const rows=inv.items.length,tr=invTransfer(inv),a=invAcc(inv),H=330+rows*46+(tr?300:40);const c=document.createElement('canvas');c.width=W*2;c.height=H*2;const g=c.getContext('2d');g.scale(2,2);
+ const rows=inv.items.length,tr=invTransfer(inv),PT=partsShow(inv),H=330+rows*46+(tr?300+(PT.length-1)*250:40);const c=document.createElement('canvas');c.width=W*2;c.height=H*2;const g=c.getContext('2d');g.scale(2,2);
  g.fillStyle='#fff';g.fillRect(0,0,W,H);g.fillStyle=skinC();g.fillRect(0,0,W,86);g.fillStyle='#fff';g.font='800 26px '+ff;g.fillText('THÔNG BÁO TIỀN PHÒNG '+mShort(inv.month),28,52);
  g.fillStyle='#1f1a17';g.font='600 17px '+ff;g.fillText(p.name+' · Phòng '+(r?.name||''),28,122);g.font='15px '+ff;g.fillStyle='#6c635c';
  g.fillText('Hạn thanh toán: '+dLbl(inv.due||dueFor(r||{},inv.month,inv.created))+(r?.contract?'  ·  HĐ: '+dLbl(r.contract.start)+' – '+dLbl(r.contract.end):''),28,148);
@@ -186,7 +190,7 @@ function invCanvas(inv){const r=Rm(inv.roomId),p=P(inv.propId)||{},s=st.settings
   const d=it.meter?`${num(it.meter[0])} − ${num(it.meter[1])} = ${num(it.meter[2])} ${it.unit}`:(it.detail||'');g.fillText(d.slice(0,46),220,y+28);g.textAlign='right';g.font='700 15px '+ff;g.fillStyle='#1f1a17';g.fillText(fmt(it.amount),W-32,y+28);g.textAlign='left';y+=46});
  g.fillStyle=skinT();g.fillRect(20,y+8,W-40,50);g.fillStyle='#1f1a17';g.font='800 17px '+ff;g.fillText('SỐ TIỀN PHẢI THANH TOÁN',32,y+40);g.textAlign='right';g.fillStyle='#cf3727';g.font='800 22px '+ff;g.fillText(fmt(inv.total),W-32,y+41);g.textAlign='left';y+=80;
  if(!tr){g.fillStyle='#6c635c';g.font='italic 14px '+ff;g.fillText(s.thanks||'',28,y+10);return c}
- const M=QR(vietqr(inv.total,qrContent(inv),a)),qs=200,cell=qs/(M.length+4);g.fillStyle='#fff';g.fillRect(W-qs-28,y,qs,qs);g.fillStyle='#111';M.forEach((row,yy)=>row.forEach((v,x)=>{if(v)g.fillRect(W-qs-28+(x+2)*cell,y+(yy+2)*cell,cell+.4,cell+.4)}));
- g.fillStyle='#1f1a17';g.font='700 15px '+ff;g.fillText('THÔNG TIN CHUYỂN KHOẢN',28,y+22);g.font='15px '+ff;[['Ngân hàng',bankOf(a.bank)[2]],['Số tài khoản',a.acc],['Chủ tài khoản',a.holder],['Số tiền',fmt(inv.total)],['Nội dung',qrContent(inv)]].forEach(([k,v],i)=>{g.fillStyle='#6c635c';g.fillText(k,28,y+56+i*28);g.fillStyle='#1f1a17';g.font='600 15px '+ff;g.fillText(String(v),150,y+56+i*28);g.font='15px '+ff});
- g.fillStyle='#6c635c';g.font='italic 14px '+ff;g.fillText(s.thanks||'',28,y+215);g.font='12px '+ff;g.textAlign='right';g.fillText('Quét mã VietQR để thanh toán',W-28,y+qs+18);
+ PT.forEach((pt,pi)=>{const a=pt.acc,nd=qrContent(inv,pt.k);if(pi)y+=250;const M=QR(vietqr(pt.tien,nd,a)),qs=200,cell=qs/(M.length+4);g.fillStyle='#fff';g.fillRect(W-qs-28,y,qs,qs);g.fillStyle='#111';M.forEach((row,yy)=>row.forEach((v,x)=>{if(v)g.fillRect(W-qs-28+(x+2)*cell,y+(yy+2)*cell,cell+.4,cell+.4)}));
+ g.fillStyle='#1f1a17';g.font='700 15px '+ff;g.fillText(pt.k?`${pi+1}. ${pt.ten.toUpperCase()}`:'THÔNG TIN CHUYỂN KHOẢN',28,y+22);g.font='15px '+ff;[['Ngân hàng',bankOf(a.bank)[2]],['Số tài khoản',a.acc],['Chủ tài khoản',a.holder],['Số tiền',fmt(pt.tien)],['Nội dung',nd]].forEach(([k,v],i)=>{g.fillStyle='#6c635c';g.fillText(k,28,y+56+i*28);g.fillStyle='#1f1a17';g.font='600 15px '+ff;g.fillText(String(v),150,y+56+i*28);g.font='15px '+ff});
+ g.fillStyle='#6c635c';if(pi===PT.length-1){g.font='italic 14px '+ff;g.fillText(s.thanks||'',28,y+215)}g.font='12px '+ff;g.textAlign='right';g.fillText(pt.k?'Quét mã '+(pi+1)+': '+pt.ten.toLowerCase():'Quét mã VietQR để thanh toán',W-28,y+qs+18);g.textAlign='left'});
  return c}
