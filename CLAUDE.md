@@ -13,3 +13,5 @@ App quản lý nhà trọ, tiếng Việt, ưu tiên điện thoại. Chủ dự
 Quy tắc: repo công khai, **không bao giờ** đưa dữ liệu khách thật (tên, CCCD, SĐT), webhook hay khóa vào đây. Đổi giao diện phải đưa mẫu cho Long duyệt trước. Không làm chế độ tối.
 
 Quy ước đưa bản mới lên (Long đồng ý 2027-01-02): chạy hết `thu/chay.sh` và thử trên trình duyệt, đạt hết thì tự Merge vào `main`, theo dõi deploy xong rồi báo Long. Lỗi thì đưa bản trước trở lại. Vẫn phải hỏi trước khi: đổi giao diện (gửi mẫu), xóa hoặc chuyển đổi dữ liệu, đổi quyền truy cập, việc có thể phát sinh chi phí.
+
+Phạm vi dữ liệu (rà 2027-01-02): hóa đơn có `khCu: true` là của khách cũ trong phòng, bot không báo và không gửi cho khách đang ở. Xóa từ 40 mục một lần chỉ chủ làm được, và máy chủ chụp bản sao trước. Ảnh xóa giữ thêm 30 ngày. Logimi KHÔNG dùng Google Drive, không thêm lại. CCCD không bao giờ gửi cho AI.

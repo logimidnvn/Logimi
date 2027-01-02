@@ -85,7 +85,7 @@ function fbCong(kieu){if(window.claude)return;let g=document.getElementById('gat
 const fbMo=()=>{const g=document.getElementById('gate');if(g)g.remove()};
 const fbLoi=m=>{const e=[...document.querySelectorAll('[data-loi]')].pop();if(e){e.textContent=m;e.hidden=!m}else if(m)toast(m)};
 function fbPhien(r,nho){const c=fbCfg();c.tk=r.phien;c.ten=r.ten;c.vai=r.vai;c.ma='';c.tam=nho===false;try{c.tam?sessionStorage.setItem('logimi.tam','1'):sessionStorage.removeItem('logimi.tam')}catch(e){}saveSec()}
-function fbBat(){const c=fbCfg(),g=gdCfg();c.on=true;c.last=g.last=Date.now();g.on=false;saveSec();GD.conflict=false;gdSet('ok')}
+function fbBat(){const c=fbCfg(),g=gdCfg();c.on=true;c.last=g.last=Date.now();saveSec();GD.conflict=false;gdSet('ok')}
 /** Link tạo tài khoản đã dùng rồi, hoặc người dùng đã có tài khoản: đổi sang màn hình đăng nhập */
 function fbBoMa(){const c=fbCfg();c.ma='';saveSec();if(document.getElementById('gate')){if(!sec.gate&&fbOn()&&c.tk)return fbMo();fbCong(sec.gate?'moi':'lai')}else if(SH.length){SH.pop();gdForm()}}
 /** lam: taoChu | dangNhap | bỏ trống: đã có phiên, làm tiếp bước nối dữ liệu đang dở */
@@ -113,9 +113,9 @@ async function fbDayHet(dauTien,xa){FB.S={v:0,m:{}};const v={};if(xa)xa.doi.forE
  FB.S={v:t.v,m:{}};t.doi.forEach(d=>{FB.S.m[d.id]=[d.x?0:d.i,d.x?null:d.j,d.v]});fbGhiShadow();fbBat();closeSheet();render();
  toast(`Đã chuyển lên Firebase, kiểm tra khớp ${chup.size} mục`);FB.noi=false;fbSync();return true}
 
-/* ----- nối vào các chỗ đang dùng Drive, giữ nguyên bố cục ----- */
+/* ----- phần đồng bộ trong Menu ----- */
 const fbGoc={menuDrive,gdForm,gdText,gdChanged,gdInvoiceUrl,gateShow,act:Object.assign({},A)};
-gdText=function(){if(!fbOn())return !gdOn()&&GD.state!=='idle'&&fbCo()?({sync:'Đang kết nối…',err:GD.msg||'Lỗi kết nối',need:'Cần đăng nhập Google',conflict:'Cần chọn bản dữ liệu'}[GD.state]||fbGoc.gdText()):fbGoc.gdText();
+gdText=function(){if(!fbOn())return GD.state!=='idle'&&fbCo()?({sync:'Đang kết nối…',err:GD.msg||'Lỗi kết nối',need:'Cần đăng nhập lại',conflict:'Cần chọn bản dữ liệu'}[GD.state]||fbGoc.gdText()):fbGoc.gdText();
  const c=fbCfg();return {sync:'Đang đồng bộ…',ok:'Đã đồng bộ '+gdHm(c.last),need:'Cần đăng nhập lại',err:GD.msg||'Lỗi đồng bộ'}[GD.state]||(c.last?'Lần cuối '+gdHm(c.last):'Chờ đồng bộ')};
 gdChanged=function(){if(fbOn()){lsSet(FBK,fbShadow());fbHen(1200)}else fbGoc.gdChanged()};
 menuDrive=function(){if(!fbCo())return fbGoc.menuDrive();const on=fbOn();
@@ -152,12 +152,12 @@ Object.assign(A,{fbCoTK:()=>fbBoMa(),fbTK:()=>{TKS=null;openSheet(()=>fbTKXem(),
  fbKhoa:e=>{const id=e.dataset.id,x=(TKS&&TKS.ds||[]).find(t=>t.ten===id);if(!x)return;if(x.khoa)return fbApi('khoaTK',{ten:id,khoa:false}).then(fbTKTai,er=>toast(er.message));confirmBox('Khóa tài khoản '+esc(id)+'? Mọi máy đang dùng tài khoản này bị đăng xuất trong vòng 1 phút.',()=>fbTKLam('khoaTK',{ten:id,khoa:true},'Đã khóa '+id),'Khóa')},
  fbXuatHet:()=>confirmBox('Đăng xuất tất cả máy khác, của mọi tài khoản? Máy này vẫn dùng bình thường.',()=>fbTKLam('dangXuatKhac',{},'Đã đăng xuất các máy khác'),'Đăng xuất')});
 Object.assign(A,{gdForm:()=>gdForm(),
- gdNow:e=>{if(!fbOn())return fbGoc.act.gdNow(e);return GD.state==='need'?fbCong('lai'):fbSync(true)},
- gdLink:async e=>{if(!fbOn())return fbGoc.act.gdLink(e);const c=fbCfg(),u=location.origin+location.pathname+(FB_P?'':'#fb='+encodeURIComponent(c.p));try{await navigator.clipboard.writeText(u);toast('Đã sao chép link. Gửi cho máy khác mở')}catch(x){prompt('Sao chép link này:',u)}},
- gdOff:e=>{if(!fbOn())return fbGoc.act.gdOff(e);confirmBox('Đăng xuất máy này? Dữ liệu trên Firebase vẫn còn, bản lưu trên máy này sẽ được xóa.',async()=>{closeSheet();while(FB.busy)await FB.busy;await fbSync();if(GD.state!=='ok'||fbKhac().length)return toast('Còn phần chưa lên được Firebase, chưa đăng xuất. Kiểm tra mạng rồi thử lại');await fbApi('dangXuat').catch(()=>{});fbXoaMay()},'Đăng xuất')},
+ gdNow:e=>{if(!fbOn())return gdForm();return GD.state==='need'?fbCong('lai'):fbSync(true)},
+ gdLink:async e=>{if(!fbOn())return gdForm();const c=fbCfg(),u=location.origin+location.pathname+(FB_P?'':'#fb='+encodeURIComponent(c.p));try{await navigator.clipboard.writeText(u);toast('Đã sao chép link. Gửi cho máy khác mở')}catch(x){prompt('Sao chép link này:',u)}},
+ gdOff:e=>{if(!fbOn())return gdForm();confirmBox('Đăng xuất máy này? Dữ liệu trên Firebase vẫn còn, bản lưu trên máy này sẽ được xóa.',async()=>{closeSheet();while(FB.busy)await FB.busy;await fbSync();if(GD.state!=='ok'||fbKhac().length)return toast('Còn phần chưa lên được Firebase, chưa đăng xuất. Kiểm tra mạng rồi thử lại');await fbApi('dangXuat').catch(()=>{});fbXoaMay()},'Đăng xuất')},
  fbLayVe:()=>{const r=FB.xa;if(!r)return;closeSheet();FB.S={v:0,m:{}};fbNhan(r,true);fbBat();fbHen(300);toast('Đã tải dữ liệu từ Firebase')},
  fbDayLen:async()=>{const r=FB.xa;if(!r)return;closeSheet();FB.noi=true;gdSet('sync');try{await fbDayHet(false,r)}catch(e){gdFail(e);toast(String(e.message||e))}finally{FB.noi=false}},
- claimFetch:async e=>{await fbGoc.act.claimFetch(e);if(!fbOn())return;try{const r=await fbApi('tienCho');CLM.list=r.ds.map(x=>({room:x.phong,amount:x.tien,at:'SePay '+gdWhen(x.luc),url:'',sp:x.id})).concat(CLM.list||[])}catch(x){CLM.err=CLM.err||x.message}refreshSheet()},
+ claimFetch:async e=>{if(!fbOn())return fbGoc.act.claimFetch(e);CLM.list=[];CLM.err='';try{const r=await fbApi('tienCho');CLM.list=r.ds.map(x=>({room:x.phong,rid:x.rid,thang:x.thang,amount:x.tien,at:'SePay '+gdWhen(x.luc),url:'',sp:x.id})).concat(CLM.list||[])}catch(x){CLM.err=CLM.err||x.message}refreshSheet()},
  claimOk:async e=>{const c=(CLM.list||[])[+e.dataset.k];const p=fbGoc.act.claimOk(e);if(c&&c.sp&&!CLM.list.includes(c))fbApi('tienXong',{id:c.sp}).catch(()=>{});return p},
  claimSkip:async e=>{const c=(CLM.list||[])[+e.dataset.k];if(c&&c.sp){CLM.list.splice(+e.dataset.k,1);refreshSheet();return fbApi('tienXong',{id:c.sp}).catch(()=>{})}return fbGoc.act.claimSkip(e)}});
 

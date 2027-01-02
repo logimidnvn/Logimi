@@ -48,7 +48,8 @@ module.exports = ({ db, col, refV, cai, quenCai, bam, trung, Loi, idOk, chiChu, 
     if (!r) { if ((await col('zalo').doc('_chu').get()).data()?.uid === uid) return 'CHU'; if (!await quaLan('nhac|' + uid, 3, 60)) await nhanEm(chat, 'Bạn nhắn mã 6 ký tự mà chủ nhà gửi để nhận hóa đơn phòng tại đây nhé.'); return 'CHUA_NOI'; }
     const k = khongDau(text).toLowerCase(), anh = /image|photo/.test(String(g.event_name || '')) || !!m.photo;
     if (anh || /chuyen khoan|\bck\b|da chuyen|chuyen roi|thanh toan|da tra|da dong|hoa don/.test(k)) {
-      const ds = song(await col('du_lieu').where('k', '==', 'invoices').get()).filter(i => i.roomId === r.id && i.status === 'unpaid').sort((a, b) => a.month < b.month ? -1 : 1), con = i => i.total - (i.nhan || []).reduce((a, b) => a + b.n, 0);
+      if (await quaLan('tien|' + uid, 8, 60)) return 'KHOA'; // mỗi lần hỏi phải đọc toàn bộ hóa đơn
+      const ds = song(await col('du_lieu').where('k', '==', 'invoices').get()).filter(i => i.roomId === r.id && i.status === 'unpaid' && !i.khCu).sort((a, b) => a.month < b.month ? -1 : 1), con = i => i.total - (i.nhan || []).reduce((a, b) => a + b.n, 0);
       await nhanEm(chat, !ds.length ? `Phòng ${r.name} không còn hóa đơn nào chưa thanh toán. Cảm ơn bạn!` : `Chưa nhận đủ tiền phòng ${r.name}:\n${ds.map(i => `Tháng ${thangVN(i.month)}: còn ${tien(con(i))}`).join('\n')}\nNếu bạn vừa chuyển khoản, khi tiền vào hệ thống sẽ tự báo tại đây.`); return 'HOI_TIEN';
     }
     if (!await quaLan('chung|' + uid, 1, 720)) await nhanEm(chat, `Đây là bot gửi hóa đơn phòng ${r.name}. Cần trao đổi việc khác, bạn nhắn trực tiếp chủ nhà nhé.`); return 'CHUNG';
@@ -74,6 +75,7 @@ module.exports = ({ db, col, refV, cai, quenCai, bam, trung, Loi, idOk, chiChu, 
     async guiZalo(q) {
       if (!idOk(q.room) || q.room === '_chu') throw new Loi('SAI', 'Sai phòng'); const c = await cai(); if (!c.bot) throw new Loi('CHUA_CAI', 'Chưa nối bot Zalo'); const text = String(q.text || '').trim().slice(0, 6000); if (!text) throw new Loi('SAI', 'Tin nhắn trống');
       const r = await phong(q.room), l = await noiCua(r); if (!l) throw new Loi('CHUA_NOI', `Khách phòng ${r ? r.name : ''} chưa nối Zalo với bot`);
+      if (q.inv) { const s = idOk(q.inv) ? await col('du_lieu').doc('invoices~' + q.inv).get() : null, i = s && s.exists && !s.data().x ? JSON.parse(s.data().j) : null; if (i && (i.roomId !== q.room || i.khCu)) throw new Loi('KHACH_CU', 'Hóa đơn này của khách cũ, không gửi cho khách đang ở'); }
       const anh = String(q.anh || ''); let canhBao = ''; if (anh) { if (!/^https:\/\/[a-z0-9.-]+\.cloudfunctions\.net\/api\/hd\/[^\s?#]+\.(png|jpg)$/.test(anh)) throw new Loi('SAI', 'Ảnh hóa đơn không hợp lệ'); try { await goi(c.bot.token, 'sendPhoto', { chat_id: l.chat, photo: anh }); } catch (e) { canhBao = 'Đã gửi tin nhắn nhưng chưa gửi được ảnh. ' + e.message; } }
       await nhan(l.chat, text); return { canhBao };
     }
