@@ -4,6 +4,7 @@ App quản lý nhà trọ, tiếng Việt, ưu tiên điện thoại. Chủ dự
 - `nguon/`: mã giao diện. Sửa ở đây rồi chạy `python3 nguon/build.py` để ghép ra `index.html`. Không sửa tay `index.html`.
 - `may-chu/`: hàm `api` trên Google Cloud (Firestore). Sửa ở đây, vào `main` là GitHub tự deploy (`.github/workflows/deploy.yml`).
 - Bot Zalo: `may-chu/zalo.js`, nhận tin thẳng từ Zalo, không qua Make. Mã phòng (`room.ma`) vừa để đăng ký Zalo vừa là nội dung chuyển khoản. `may-chu/tinh.js` và `payParts()` trong `nguon/a1.js` phải chia tiền giống nhau.
+- Quét công tơ: `may-chu/gemini.js`, khóa miễn phí trong Firestore `_he/cai`. Gói miễn phí cho Google dùng dữ liệu: không bao giờ gửi CCCD hay thông tin khách lên đó.
 - `du-an.json`: mã dự án Google Cloud. `cai-dat.sh`: lệnh cài một lần trong Cloud Shell, chạy lại được.
 - `thu/`: bộ thử. `bash thu/chay.sh` trước khi gộp.
 - Mã tạo tài khoản chủ và khóa SePay nằm trong Firestore `_he/cai`, không nằm trong mã.

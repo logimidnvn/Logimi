@@ -49,7 +49,7 @@ done
 [ -n "$GHI" ] || hong "Chưa ghi được vào Firestore. Chờ 1 phút rồi chạy lại."
 
 noi "6/8  Đưa máy chủ lên (2-4 phút)"
-D=$(mktemp -d); for F in index.js zalo.js tinh.js package.json package-lock.json; do curl -fsSL "$NGUON/$F" -o "$D/$F" || hong "Không tải được $F từ GitHub."; done
+D=$(mktemp -d); for F in index.js zalo.js tinh.js gemini.js package.json package-lock.json; do curl -fsSL "$NGUON/$F" -o "$D/$F" || hong "Không tải được $F từ GitHub."; done
 XONG=; for L in 1 2 3; do
   gcloud functions deploy api --gen2 --project="$P" --region=$VUNG --runtime=nodejs22 --source="$D" --entry-point=api --trigger-http --allow-unauthenticated --memory=512Mi --cpu=1 --concurrency=40 --max-instances=3 --timeout=120s --quiet >/tmp/logimi-deploy.log 2>&1 && { XONG=1; break; }
   echo "Lần $L chưa được, chờ quyền có hiệu lực rồi thử lại..."; sleep 45

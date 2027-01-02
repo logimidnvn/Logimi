@@ -17,7 +17,8 @@ function pickFiles(opts={}){if(DEMO_RUN)return demoImg(opts.capture?'meter':'id'
 function engine(needImg=true){const m=sec.engine||'auto';
  if(m==='demo')return 'demo';if(m==='api')return sec.apiKey?'api':'demo';if(m==='claude')return SAMPLE&&(!needImg||SAMPLE_IMG)?'claude':'demo';
  if(SAMPLE&&(!needImg||SAMPLE_IMG))return 'claude';if(sec.apiKey)return 'api';return 'demo'}
-const ENG={claude:'Claude trong ứng dụng',api:'Claude API (key riêng)',demo:'Demo giả lập',ocr:'OCR trên máy (miễn phí)'};
+const ENG={claude:'Claude trong ứng dụng',api:'Claude API (key riêng)',demo:'Demo giả lập',ocr:'OCR trên máy (miễn phí)',gemini:'Gemini (miễn phí)'};
+const engTen=()=>gemOn()?ENG.gemini:fbOn()&&engine(true)==='demo'?ENG.ocr:ENG[engine(true)];
 /* ---- Đọc ảnh không dùng AI: QR của CCCD + OCR chữ số công tơ ---- */
 const TESS_URL='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
 const loadScript=(u,g)=>window[g]?Promise.resolve(window[g]):new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=()=>window[g]?ok(window[g]):no(new Error('Không tải được thư viện đọc ảnh'));s.onerror=()=>no(new Error('Không tải được thư viện đọc ảnh (cần có mạng lần đầu)'));document.head.appendChild(s)});
@@ -98,7 +99,9 @@ async function ocrMeter(file,hint){const src=await fileCanvas(file,1400),old0=+h
  const ok=cand.filter(x=>x.n>=old&&(!old||x.n-old<=lim)),pool=ok.length?ok:cand;
  const sc=x=>x.cf+Math.min(.3,.1*(votes[x.n]-1))+(x.len>=4?.1:0)+(old&&x.len===String(old).length?.15:0);const best=pool.sort((a,b)=>sc(b)-sc(a))[0];
  return {reading:best.n,confidence:Math.min(.95,Math.max(0,sc(best)*(ok.length?1:.6)))}}
-async function scanMeter(file,kind,hint){const img=await prepImg(file);const e=DEMO_RUN?'demo':engine(true);
+async function scanMeter(file,kind,hint){const img=await prepImg(file);
+ if(!DEMO_RUN&&gemOn()){const g=await gemDoc(img.send.url,kind);if(g&&g.reading!=null)return {reading:g.reading,confidence:g.confidence,room_label:g.room_label||null,meter_type:g.meter_type,note:'Đọc bằng Gemini, hãy đối chiếu với ảnh trước khi lưu.',img,engine:'gemini'}}
+ const e=DEMO_RUN?'demo':engine(true);
  if(!DEMO_RUN&&!(e==='demo'&&window.claude)&&(e==='demo'||!sec.camAI)){let o;try{o=await ocrMeter(file,hint)}catch(x){if(e==='demo')throw x;o=null}
   if(o&&o.reading!=null&&(o.confidence>=.5||e==='demo'))return {reading:o.reading,confidence:o.confidence,room_label:null,meter_type:kind==='water'?'water':'electric',note:'Đọc bằng OCR miễn phí trên máy — hãy đối chiếu với ảnh trước khi lưu.',img,engine:'ocr'};
   if(e==='demo')throw new Error('OCR chưa đọc được số. Chụp gần, thẳng và đủ sáng hơn, hoặc nhập tay.')}
@@ -107,7 +110,7 @@ async function scanMeter(file,kind,hint){const img=await prepImg(file);const e=D
  const rd=j.reading==null||j.reading===''?null:parseInt(String(j.reading).replace(/\D/g,''),10);
  return {reading:Number.isFinite(rd)?rd:null,confidence:Math.max(0,Math.min(1,+j.confidence||0)),room_label:j.room_label||null,meter_type:j.meter_type||'unknown',note:j.note||'',img,engine:e}}
 async function scanId(files){const imgs=[];for(const f of files.slice(0,2))imgs.push(await prepImg(f));
- const e=DEMO_RUN?'demo':engine(true);if(!DEMO_RUN&&e==='demo'&&!window.claude)throw new Error('Quét CCCD cần bật AI Vision (Cài đặt AI). Hoặc bạn nhập tay các ô bên dưới.');
+ const e=DEMO_RUN?'demo':engine(true);if(!DEMO_RUN&&e==='demo'&&fbOn())return {data:{tay:1},imgs,engine:e};if(!DEMO_RUN&&e==='demo'&&!window.claude)throw new Error('Quét CCCD cần bật AI Vision (Cài đặt AI). Hoặc bạn nhập tay các ô bên dưới.');
  if(e==='demo'){await sleep(1100);const fam=['Nguyễn','Trần','Lê','Phạm','Hoàng','Võ'],mid=['Văn','Thị','Minh','Ngọc','Quốc','Thu'],gv=['An','Bảo','Chi','Dũng','Hà','Khánh','Linh','Nam'];const r=n=>Math.floor(Math.random()*n);
   if(DEMO_RUN)return {data:{doc_type:'CCCD',full_name:'Nguyễn Văn An',id_number:'079090001234',dob:'1990-02-01',gender:'Nam',nationality:'Việt Nam',hometown:'Long An',permanent_address:'12 Lê Lợi, Q.1, TP.HCM',issue_date:'2021-03-15',expiry_date:'2030-02-01',issued_by:'Cục CS QLHC về TTXH',confidence:.95,note:'Ảnh mẫu demo — không phải giấy tờ thật.'},imgs,engine:e};
   const g=r(2)?'Nam':'Nữ',y=1985+r(18);return {data:{doc_type:'CCCD',full_name:fam[r(6)]+' '+mid[r(6)]+' '+gv[r(8)],id_number:'0'+(79+r(10))+String(r(2))+String(y).slice(2)+String(r(1e6)).padStart(6,'0'),dob:y+'-'+pad(1+r(12))+'-'+pad(1+r(28)),gender:g,nationality:'Việt Nam',hometown:'Xã Mỹ Hòa, huyện Mỹ Đức, tỉnh Long An',permanent_address:r(2)?'123 Nguyễn Văn Cừ, P.4, Q.5, TP.HCM':'Ấp Bình Thạnh, xã Bình Hòa, Châu Thành, An Giang',issue_date:'2022-0'+(1+r(8))+'-1'+r(9),expiry_date:(y+40)+'-01-01',issued_by:'Cục CS QLHC về TTXH',confidence:.9,note:'Dữ liệu giả lập (Demo) — không phải thông tin thật.'},imgs,engine:e}}

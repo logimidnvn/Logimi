@@ -51,7 +51,7 @@ function fbHen(ms){clearTimeout(FB.timer);FB.timer=setTimeout(()=>{FB.timer=null
 function fbSync(tay){if(!fbOn()||FB.noi)return Promise.resolve();if(window.claude){gdSet('err','Đang mở trong khung xem của Claude, hãy dùng bản trên GitHub');return Promise.resolve()}
  if(FB.busy){FB.cho=1;return FB.busy}
  return FB.busy=(async()=>{clearTimeout(FB.timer);FB.timer=null;if(tay||GD.state!=='ok')gdSet('sync');
-  try{const s=fbShadow();let rv=null;const hoi=async v=>{const r=await fbApi('tai',{v});rv=r.rv||0;const c=fbCfg();if(!!r.bot!==!!c.bot){c.bot=!!r.bot;saveSec();if(c.bot&&st.settings.ai.mode!=='B')st.settings.ai.mode='B'}return r};
+  try{const s=fbShadow();let rv=null;const hoi=async v=>{const r=await fbApi('tai',{v});rv=r.rv||0;const c=fbCfg();if(!!r.gem!==!!c.gem){c.gem=!!r.gem;saveSec()}if(!!r.bot!==!!c.bot){c.bot=!!r.bot;saveSec();if(c.bot&&st.settings.ai.mode!=='B')st.settings.ai.mode='B'}return r};
    if(!s.v||(fbMau()&&!s.m['props~cb'])){const r=await hoi(0);if(r.v)fbNhan(r,true)}
    for(let n=0;n<6;n++){const ds=s.v?fbKhac():[];
     if(ds.length){const r=await fbApi('luu',{doi:ds});

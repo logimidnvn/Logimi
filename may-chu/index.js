@@ -108,10 +108,10 @@ async function luuRieng(q) {
 const gon = d => { const x = d.data(); return x.x ? { id: d.id, x: 1, v: x.v } : { id: d.id, j: x.j, i: x.i, v: x.v }; };
 /** q.v: phiên bản máy khách đang giữ. Không đổi thì tốn đúng 1 lượt đọc */
 async function tai(q) {
-  const tu = Number(q.v) || 0, s = await refV().get(), v = (s.exists && s.data().v) || 0, rv = (s.exists && s.data().rv) || 0, bot = !!(s.exists && s.data().bot);
-  if (v === tu) return { v, rv, bot, doi: [] };
-  if (tu > v) return { v, rv, bot, lui: true, doi: (await col('du_lieu').get()).docs.map(gon) };
-  return { v, rv, bot, doi: (await col('du_lieu').where('v', '>', tu).get()).docs.map(gon) };
+  const tu = Number(q.v) || 0, s = await refV().get(), v = (s.exists && s.data().v) || 0, rv = (s.exists && s.data().rv) || 0, bot = !!(s.exists && s.data().bot), gem = !!(s.exists && s.data().gem);
+  if (v === tu) return { v, rv, bot, gem, doi: [] };
+  if (tu > v) return { v, rv, bot, gem, lui: true, doi: (await col('du_lieu').get()).docs.map(gon) };
+  return { v, rv, bot, gem, doi: (await col('du_lieu').where('v', '>', tu).get()).docs.map(gon) };
 }
 /** q.doi: [{ id, j, i, x, v: phiên bản mục lúc máy khách nhận }]. Máy khác vừa sửa cùng mục thì không ghi gì, trả xung để máy khách gộp rồi gửi lại */
 async function luu(q, ai) {
@@ -233,9 +233,10 @@ async function tienXong(q) { if (!idOk(q.id, 60)) throw new Loi('SAI', 'Sai số
 
 const tinh = require('./tinh');
 const bot = require('./zalo')({ db, col, refV, cai, quenCai: () => { nhoCai = null; }, bam, trung, Loi, idOk, chiChu, nay });
+const gemini = require('./gemini')({ col, refV, cai, quenCai: () => { nhoCai = null; }, Loi, chiChu });
 
 /* ----- cửa vào ----- */
-const LAM = Object.assign({ tai, luu: (q, p) => luu(q, p.ten), luuAnh, layAnh, xoaAnh, dsAnh, luuHD, tienCho, tienXong, dsSaoLuu, laySaoLuu, layRieng, luuRieng }, TK, bot.LENH);
+const LAM = Object.assign({ tai, luu: (q, p) => luu(q, p.ten), luuAnh, layAnh, xoaAnh, dsAnh, luuHD, tienCho, tienXong, dsSaoLuu, laySaoLuu, layRieng, luuRieng }, TK, bot.LENH, gemini);
 ff.http('api', async (req, res) => {
   const o = req.headers.origin; if (o && ORIGINS.includes(o)) { res.set('Access-Control-Allow-Origin', o); res.set('Vary', 'Origin'); }
   try {
