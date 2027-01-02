@@ -16,7 +16,7 @@ jobs:
         run: |
           echo "p=$(jq -r .duAn du-an.json)" >> "$GITHUB_OUTPUT"
           echo "n=$(jq -r .so du-an.json)" >> "$GITHUB_OUTPUT"
-          node --check may-chu/index.js
+          for f in may-chu/*.js; do node --check "$f"; done
       - if: steps.da.outputs.p == ''
         run: echo "::notice::Chưa khai dự án trong du-an.json, bỏ qua deploy"
       - if: steps.da.outputs.p != ''

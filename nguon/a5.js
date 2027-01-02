@@ -5,7 +5,7 @@ Object.assign(MTYPE,{invoice:['Hóa đơn mới chưa gửi','invoice_issued','-
 const SENT=['ok','opened','manual'];
 const AUTO_DEF={on:true,newInv:true,preDays:3,dueDay0:true,steps:'1,3,7,15',repeat:7,thanks:true,contract:true,quiet:true,qFrom:21,qTo:7,max:30,autoSend:false};
 const autoCfg=()=>Object.assign({},AUTO_DEF,(st&&st.settings.ai.auto)||{});
-const hookOk=()=>/^https:\/\//i.test((sec.webhook||'').trim())&&!window.claude;
+const hookOk=()=>!window.claude&&(botOn()||/^https:\/\//i.test((sec.webhook||'').trim()));
 /* AUTO khai báo ở a1.js */
 
 /* ---------- Tông giọng thông minh ---------- */
@@ -17,7 +17,7 @@ function toneFor(it,tone){if(tone&&tone!=='auto')return tone;
 const VARS=[['ten','Tên gọi'],['ho_ten','Họ tên'],['phong','Phòng'],['coso','Cơ sở'],['thang','Tháng'],['tien','Số tiền'],['tongno','Tổng nợ'],['han','Hạn'],['tre','Số ngày trễ'],['stk','STK'],['noidung','Nội dung CK'],['hethan','HĐ hết hạn'],['conlai','Ngày còn lại'],['chitiet','Chi tiết khoản thu'],['tong','Tổng cộng'],['songay','Số ngày đến hạn'],['ck','Thông tin chuyển khoản']];
 function tvars(it){const r=Rm(it.roomId),p=P(r?.propId)||{},inv=it.invId?Iv(it.invId):null,c=r?.contract||{};
  const invs=(it.invs||[]).map(Iv).filter(Boolean),tong=invs.length?sum(invs,i=>i.total):(inv?inv.total:(it.amount||0));
- return {ten:given(it.tenant)||'bạn',ho_ten:it.tenant||'',phong:r?.name||'',coso:p.name||'',thang:inv?mShort(inv.month):'',tien:inv?fmt(inv.total):fmt(it.amount||0),tongno:fmt(tong),han:it.due?dLbl(it.due):'',tre:it.late||0,stk:bankLine(inv?invAcc(inv):defAcc(r?.propId)),noidung:inv?qrContent(inv):'',hethan:c.end?dLbl(c.end):'',conlai:it.days??'',chitiet:inv?invDetail(inv):'',tong:inv?fmt(inv.total):fmt(it.amount||0),songay:inv?String(Math.max(0,dayDiff(inv.created||today(),it.due||inv.due||inv.created))):'',ck:inv&&invTransfer(inv)?`Chuyển khoản: ${bankLine(invAcc(inv))}\nNội dung: ${qrContent(inv)}\n`:''}}
+ return {ten:given(it.tenant)||'bạn',ho_ten:it.tenant||'',phong:r?.name||'',coso:p.name||'',thang:inv?mShort(inv.month):'',tien:inv?fmt(inv.total):fmt(it.amount||0),tongno:fmt(tong),han:it.due?dLbl(it.due):'',tre:it.late||0,stk:inv&&partsShow(inv)[0].k?partsShow(inv).map((x,i)=>`\n${i+1}. ${x.ten} ${fmt(x.tien)}: ${bankLine(x.acc)}`).join(''):bankLine(inv?invAcc(inv):defAcc(r?.propId)),noidung:inv?(partsShow(inv)[0].k?partsShow(inv).map((x,i)=>`\n${i+1}. ${qrContent(inv,x.k)}`).join(''):qrContent(inv)):'',hethan:c.end?dLbl(c.end):'',conlai:it.days??'',chitiet:inv?invDetail(inv):'',tong:inv?fmt(inv.total):fmt(it.amount||0),songay:inv?String(Math.max(0,dayDiff(inv.created||today(),it.due||inv.due||inv.created))):'',ck:inv&&invTransfer(inv)?partsShow(inv)[0].k?'Chuyển khoản thành 2 khoản:'.replace('2',partsShow(inv).length)+payLines(inv)+'\n':`Chuyển khoản: ${bankLine(invAcc(inv))}\nNội dung: ${qrContent(inv)}\n`:''}}
 function dayDiff(a,b){return Math.round((new Date(b)-new Date(a))/864e5)}
 function invDetail(inv){const its=inv.items.filter(x=>x.amount),isE=x=>/điện/i.test(x.name),isW=x=>/nước/i.test(x.name),isO=x=>/khác/i.test(x.name),isR=x=>/phòng/i.test(x.name)&&!x.meter;
  const ord=[...its.filter(isR),...its.filter(isE),...its.filter(isW),...its.filter(x=>!isR(x)&&!isE(x)&&!isW(x)&&!isO(x)),...its.filter(isO)],ppl=+inv.people||0;
@@ -53,7 +53,7 @@ function buildQueue(){const td=today(),A=st.settings.ai,q={invoice:[],overdue:[]
  for(const inv of st.invoices){if(!inP(inv.propId))continue;const r=Rm(inv.roomId);if(!r)continue;
   if(inv.status==='unpaid'){(by[r.id]=by[r.id]||[]).push(inv);
    if(r.status!=='family'&&inv.created>=addD(td,-10)&&!st.remind.some(h=>h.invId===inv.id&&h.type==='invoice'&&SENT.includes(h.status)))q.invoice.push({...hdr(r),key:'iv:'+inv.id,type:'invoice',invId:inv.id,amount:inv.total,due:inv.due||dueFor(r,inv.month,inv.created),reason:`Hóa đơn ${mShort(inv.month)} · lập ${dLbl(inv.created)}`})}
-  else if(inv.status==='paid'&&inv.paidDate&&inv.paidDate>=addD(td,-3)&&r.status!=='family'&&!st.remind.some(h=>h.invId===inv.id&&h.type==='thanks'&&SENT.includes(h.status)))q.thanks.push({...hdr(r),key:'th:'+inv.id,type:'thanks',invId:inv.id,amount:inv.total,reason:`Đã thu ${mShort(inv.month)} · ${dLbl(inv.paidDate)}`})}
+  else if(inv.status==='paid'&&inv.paidDate&&inv.paidDate>=addD(td,-3)&&!inv.cam&&r.status!=='family'&&!st.remind.some(h=>h.invId===inv.id&&h.type==='thanks'&&SENT.includes(h.status)))q.thanks.push({...hdr(r),key:'th:'+inv.id,type:'thanks',invId:inv.id,amount:inv.total,reason:`Đã thu ${mShort(inv.month)} · ${dLbl(inv.paidDate)}`})}
  for(const rid in by){const r=Rm(rid),L=by[rid].map(i=>({i,due:i.due||dueFor(r,i.month,i.created)})).sort((a,b)=>a.due<b.due?-1:1),od=L.filter(x=>days(td,x.due)<0);
   if(od.length){const o=od[0],late=-days(td,o.due),tot=sum(od,x=>x.i.total),rk=payRisk(rid);q.overdue.push({...hdr(r),key:'od:'+rid,type:'overdue',invId:o.i.id,invs:od.map(x=>x.i.id),late,due:o.due,amount:tot,risk:rk,reason:od.length>1?`${od.length} hóa đơn quá hạn · tổng ${fmt(tot)}`:`Hóa đơn ${mShort(o.i.month)} quá hạn ${late} ngày`})}
   L.filter(x=>days(td,x.due)>=0).forEach(x=>{const d=days(td,x.due);q.due.push({...hdr(r),key:'inv:'+x.i.id,type:'due',invId:x.i.id,amount:x.i.total,due:x.due,soon:d<=(+A.upDays||3),dd:d,reason:d===0?'Hạn thanh toán hôm nay':`Còn ${d} ngày đến hạn (${dLbl(x.due)})`})})}

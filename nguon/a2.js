@@ -119,7 +119,7 @@ const TONES={gentle:'Nhẹ nhàng',pro:'Chuyên nghiệp',firm:'Nghiêm túc'};
 function bankLine(a){a=a||defAcc();return `${bankOf(a.bank)[2]} – STK ${a.acc} – ${a.holder}`}
 function compose_base(it,tone){const s=st.settings,r=Rm(it.roomId),p=P(r?.propId)||{},ten=given(it.tenant)||'bạn',phong=r?.name||'',cs=p.name||'';
  const inv=it.invId?Iv(it.invId):null,th=inv?mShort(inv.month):'',tien=inv?fmt(inv.total):'',han=it.due?dLbl(it.due):'',nd=inv?qrContent(inv):'';
- const pay=(inv&&!invTransfer(inv))?'':`\nChuyển khoản: ${bankLine(inv?invAcc(inv):defAcc(r?.propId))}\nNội dung: ${nd}`;
+ const two=inv&&partsShow(inv),pay=(inv&&!invTransfer(inv))?'':two&&(two.length>1||two[0].k)?payLines(inv):`\nChuyển khoản: ${bankLine(inv?invAcc(inv):defAcc(r?.propId))}\nNội dung: ${nd}`;
  if(it.type==='due'){
   if(tone==='gentle')return `Chào ${ten} ơi, ${cs} gửi ${ten} hóa đơn phòng ${phong} tháng ${th} là ${tien} nhé. Hạn đóng là ngày ${han}, ${ten} sắp xếp giúp mình nha. Có gì cần hỏi cứ nhắn mình.${pay}\n${s.thanks||'Cảm ơn bạn!'}`;
   if(tone==='pro')return `Kính gửi anh/chị ${it.tenant},\n${cs} xin thông báo tiền phòng ${phong} tháng ${th}: ${tien}.\nHạn thanh toán: ${han}.${pay}\nAnh/chị vui lòng kiểm tra hóa đơn đính kèm. Trân trọng.`;
@@ -136,10 +136,11 @@ function compose_base(it,tone){const s=st.settings,r=Rm(it.roomId),p=P(r?.propId
  if(tone==='gentle')return `Chào ${ten}, ${cs} xin báo: ${body} Mong ${ten} thông cảm nha, cảm ơn nhiều!`;
  if(tone==='pro')return `Kính gửi anh/chị ${it.tenant} (phòng ${phong}),\n${cs} xin thông báo: ${body}\nMọi thắc mắc vui lòng liên hệ quản lý. Trân trọng.`;
  return `THÔNG BÁO – ${cs}\nPhòng ${phong}: ${body}\nĐề nghị anh/chị chủ động sắp xếp và tuân thủ.`}
-const qrContent=inv=>{const r=Rm(inv.roomId);return noDia(`Phong ${r?.name||''} T${inv.month.slice(5)} ${inv.month.slice(0,4)}`).slice(0,25)};
+const qrContent=(inv,k)=>{const r=Rm(inv.roomId);if(r?.ma&&fbOn())return `${r.ma}${k?' '+k:''} T${inv.month.slice(5)} ${inv.month.slice(0,4)}`;return noDia(`Phong ${r?.name||''} T${inv.month.slice(5)} ${inv.month.slice(0,4)}`).slice(0,25)};
 function invText(inv){const r=Rm(inv.roomId),p=P(inv.propId)||{},s=st.settings;let t=`THÔNG BÁO TIỀN PHÒNG ${mLbl(inv.month).toUpperCase()}\n${p.name} – Phòng ${r?.name||''}\n`;
  inv.items.forEach((it,k)=>{t+=`${k+1}. ${it.name}${it.meter?`: ${num(it.meter[0])} - ${num(it.meter[1])} = ${num(it.meter[2])} ${it.unit}`:it.detail?` (${it.detail})`:''}: ${fmt(it.amount)}\n`});
- t+=`TỔNG CỘNG: ${fmt(inv.total)}\nHạn thanh toán: ${dLbl(inv.due||dueFor(r||{},inv.month,inv.created))}${invTransfer(inv)?`\nChuyển khoản: ${bankLine(invAcc(inv))}\nNội dung: ${qrContent(inv)}`:''}\n${s.thanks||''}`;return t}
+ t+=`TỔNG CỘNG: ${fmt(inv.total)}\nHạn thanh toán: ${dLbl(inv.due||dueFor(r||{},inv.month,inv.created))}${invTransfer(inv)?(partsShow(inv)[0].k?payLines(inv):`\nChuyển khoản: ${bankLine(invAcc(inv))}\nNội dung: ${qrContent(inv)}`):''}\n${s.thanks||''}`;return t}
+const payLines=inv=>partsShow(inv).map((x,i)=>`\n${i+1}. ${x.ten}: ${fmt(x.tien)}\n${bankLine(x.acc)}\nNội dung: ${qrContent(inv,x.k)}`).join('');
 
 /* Hàng đợi nhắc việc tự phân nhóm */
 function repTenant(r){const a=(r?.tenants||[]).filter(t=>t&&t.name&&!/chưa ghi tên/i.test(t.name));return a[0]||null}
@@ -177,7 +178,7 @@ const HST={ok:['Thành công','c-g'],fail:['Thất bại','c-r'],opened:['Đã m
 
 /* Ảnh hóa đơn (canvas) để gửi Zalo */
 function invCanvas(inv){const r=Rm(inv.roomId),p=P(inv.propId)||{},s=st.settings,W=720,ff='"Be Vietnam Pro",Arial,sans-serif';
- const rows=inv.items.length,tr=invTransfer(inv),a=invAcc(inv),H=330+rows*46+(tr?300:40);const c=document.createElement('canvas');c.width=W*2;c.height=H*2;const g=c.getContext('2d');g.scale(2,2);
+ const rows=inv.items.length,tr=invTransfer(inv),PT=partsShow(inv),H=330+rows*46+(tr?300+(PT.length-1)*250:40);const c=document.createElement('canvas');c.width=W*2;c.height=H*2;const g=c.getContext('2d');g.scale(2,2);
  g.fillStyle='#fff';g.fillRect(0,0,W,H);g.fillStyle=skinC();g.fillRect(0,0,W,86);g.fillStyle='#fff';g.font='800 26px '+ff;g.fillText('THÔNG BÁO TIỀN PHÒNG '+mShort(inv.month),28,52);
  g.fillStyle='#1f1a17';g.font='600 17px '+ff;g.fillText(p.name+' · Phòng '+(r?.name||''),28,122);g.font='15px '+ff;g.fillStyle='#6c635c';
  g.fillText('Hạn thanh toán: '+dLbl(inv.due||dueFor(r||{},inv.month,inv.created))+(r?.contract?'  ·  HĐ: '+dLbl(r.contract.start)+' – '+dLbl(r.contract.end):''),28,148);
@@ -186,7 +187,7 @@ function invCanvas(inv){const r=Rm(inv.roomId),p=P(inv.propId)||{},s=st.settings
   const d=it.meter?`${num(it.meter[0])} − ${num(it.meter[1])} = ${num(it.meter[2])} ${it.unit}`:(it.detail||'');g.fillText(d.slice(0,46),220,y+28);g.textAlign='right';g.font='700 15px '+ff;g.fillStyle='#1f1a17';g.fillText(fmt(it.amount),W-32,y+28);g.textAlign='left';y+=46});
  g.fillStyle=skinT();g.fillRect(20,y+8,W-40,50);g.fillStyle='#1f1a17';g.font='800 17px '+ff;g.fillText('SỐ TIỀN PHẢI THANH TOÁN',32,y+40);g.textAlign='right';g.fillStyle='#cf3727';g.font='800 22px '+ff;g.fillText(fmt(inv.total),W-32,y+41);g.textAlign='left';y+=80;
  if(!tr){g.fillStyle='#6c635c';g.font='italic 14px '+ff;g.fillText(s.thanks||'',28,y+10);return c}
- const M=QR(vietqr(inv.total,qrContent(inv),a)),qs=200,cell=qs/(M.length+4);g.fillStyle='#fff';g.fillRect(W-qs-28,y,qs,qs);g.fillStyle='#111';M.forEach((row,yy)=>row.forEach((v,x)=>{if(v)g.fillRect(W-qs-28+(x+2)*cell,y+(yy+2)*cell,cell+.4,cell+.4)}));
- g.fillStyle='#1f1a17';g.font='700 15px '+ff;g.fillText('THÔNG TIN CHUYỂN KHOẢN',28,y+22);g.font='15px '+ff;[['Ngân hàng',bankOf(a.bank)[2]],['Số tài khoản',a.acc],['Chủ tài khoản',a.holder],['Số tiền',fmt(inv.total)],['Nội dung',qrContent(inv)]].forEach(([k,v],i)=>{g.fillStyle='#6c635c';g.fillText(k,28,y+56+i*28);g.fillStyle='#1f1a17';g.font='600 15px '+ff;g.fillText(String(v),150,y+56+i*28);g.font='15px '+ff});
- g.fillStyle='#6c635c';g.font='italic 14px '+ff;g.fillText(s.thanks||'',28,y+215);g.font='12px '+ff;g.textAlign='right';g.fillText('Quét mã VietQR để thanh toán',W-28,y+qs+18);
+ PT.forEach((pt,pi)=>{const a=pt.acc,nd=qrContent(inv,pt.k);if(pi)y+=250;const M=QR(vietqr(pt.tien,nd,a)),qs=200,cell=qs/(M.length+4);g.fillStyle='#fff';g.fillRect(W-qs-28,y,qs,qs);g.fillStyle='#111';M.forEach((row,yy)=>row.forEach((v,x)=>{if(v)g.fillRect(W-qs-28+(x+2)*cell,y+(yy+2)*cell,cell+.4,cell+.4)}));
+ g.fillStyle='#1f1a17';g.font='700 15px '+ff;g.fillText(pt.k?`${pi+1}. ${pt.ten.toUpperCase()}`:'THÔNG TIN CHUYỂN KHOẢN',28,y+22);g.font='15px '+ff;[['Ngân hàng',bankOf(a.bank)[2]],['Số tài khoản',a.acc],['Chủ tài khoản',a.holder],['Số tiền',fmt(pt.tien)],['Nội dung',nd]].forEach(([k,v],i)=>{g.fillStyle='#6c635c';g.fillText(k,28,y+56+i*28);g.fillStyle='#1f1a17';g.font='600 15px '+ff;g.fillText(String(v),150,y+56+i*28);g.font='15px '+ff});
+ g.fillStyle='#6c635c';if(pi===PT.length-1){g.font='italic 14px '+ff;g.fillText(s.thanks||'',28,y+215)}g.font='12px '+ff;g.textAlign='right';g.fillText(pt.k?'Quét mã '+(pi+1)+': '+pt.ten.toLowerCase():'Quét mã VietQR để thanh toán',W-28,y+qs+18);g.textAlign='left'});
  return c}

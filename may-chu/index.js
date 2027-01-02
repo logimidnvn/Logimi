@@ -2,6 +2,7 @@
 //   du_lieu/{loai~id}  : 1 mục (phòng, hóa đơn, khoản chi…) { k, j: JSON nguyên bản, i: thứ tự, v: số phiên bản, x: đã xóa }
 //   _he/phien_ban      : { v } tăng 1 mỗi lần lưu. Máy khách chỉ tải mục có v lớn hơn bản đang giữ
 //   anh/{id}           : ảnh CCCD, công tơ (chia khúc). hd/{mã hóa đơn}: ảnh hóa đơn gửi Zalo
+//   zalo/…: xem zalo.js. tinh.js: chia phần tiền 1 QR hay 2 QR
 //   tk/{tên}, phien/{băm}, sai/{băm}: tài khoản, máy đang đăng nhập, số lần sai. tien/{số SePay}: tiền vào. sao_luu/{ngày}: bản sao lưu mỗi ngày, giữ 14 bản
 'use strict';
 const crypto = require('node:crypto'), zlib = require('node:zlib');
@@ -107,10 +108,10 @@ async function luuRieng(q) {
 const gon = d => { const x = d.data(); return x.x ? { id: d.id, x: 1, v: x.v } : { id: d.id, j: x.j, i: x.i, v: x.v }; };
 /** q.v: phiên bản máy khách đang giữ. Không đổi thì tốn đúng 1 lượt đọc */
 async function tai(q) {
-  const tu = Number(q.v) || 0, s = await refV().get(), v = (s.exists && s.data().v) || 0, rv = (s.exists && s.data().rv) || 0;
-  if (v === tu) return { v, rv, doi: [] };
-  if (tu > v) return { v, rv, lui: true, doi: (await col('du_lieu').get()).docs.map(gon) };
-  return { v, rv, doi: (await col('du_lieu').where('v', '>', tu).get()).docs.map(gon) };
+  const tu = Number(q.v) || 0, s = await refV().get(), v = (s.exists && s.data().v) || 0, rv = (s.exists && s.data().rv) || 0, bot = !!(s.exists && s.data().bot);
+  if (v === tu) return { v, rv, bot, doi: [] };
+  if (tu > v) return { v, rv, bot, lui: true, doi: (await col('du_lieu').get()).docs.map(gon) };
+  return { v, rv, bot, doi: (await col('du_lieu').where('v', '>', tu).get()).docs.map(gon) };
 }
 /** q.doi: [{ id, j, i, x, v: phiên bản mục lúc máy khách nhận }]. Máy khác vừa sửa cùng mục thì không ghi gì, trả xung để máy khách gộp rồi gửi lại */
 async function luu(q, ai) {
@@ -143,6 +144,7 @@ async function saoLuuNgay() {
   await r.set({ luc: nay(), muc: ds.length, d: g }); daSao = n;
   const cu = (await col('sao_luu').select().get()).docs.map(d => d.id).sort().slice(0, -GIU_BAN);
   await Promise.all(cu.map(i => col('sao_luu').doc(i).delete()));
+  const tin = (await col('zalo_tin').where('luc', '<', Date.now() - 2 * 864e5).limit(400).get()).docs; await Promise.all(tin.map(d => d.ref.delete()));
 }
 async function dsSaoLuu() { return { ds: (await col('sao_luu').select('luc', 'muc').get()).docs.map(d => Object.assign({ ngay: d.id }, d.data())).sort((a, b) => a.ngay < b.ngay ? 1 : -1) }; }
 async function laySaoLuu(q) { if (!idOk(q.ngay, 10)) throw new Loi('SAI', 'Sai ngày'); const s = await col('sao_luu').doc(q.ngay).get(); if (!s.exists) throw new Loi('KHONG_CO', 'Không có bản này', 404); return { doi: JSON.parse(zlib.gunzipSync(s.data().d).toString()) }; }
@@ -191,19 +193,35 @@ const trung = (a, b) => crypto.timingSafeEqual(Buffer.from(bam(a)), Buffer.from(
 async function tienVao(p) {
   const so = String(p.id == null ? '' : p.id), n = Math.round(Number(p.transferAmount)); if (!/^[\w-]{1,60}$/.test(so)) throw new Loi('SAI', 'Thiếu số giao dịch');
   if (p.transferType !== 'in' || !(n > 0)) return 'BO_QUA';
-  const chuoi = [p.content, p.description, p.code].map(chuan).join('|'), ma = [...chuoi.matchAll(/PHONG([A-Z0-9]{1,20}?)T(0[1-9]|1[0-2])(20\d\d)/g)].map(m => ({ phong: m[1], thang: m[3] + '-' + m[2] }));
-  if (!ma.length) return 'KHONG_MA'; // tiền riêng của chủ tài khoản: không lưu gì
-  return db.runTransaction(async t => {
-    const rG = col('tien').doc(so), g = await t.get(rG); if (g.exists) return 'DA_CO';
-    const [sv, sp, sh] = await Promise.all([t.get(refV()), t.get(col('du_lieu').where('k', '==', 'rooms')), t.get(col('du_lieu').where('k', '==', 'invoices'))]);
-    const song = s => s.docs.filter(d => !d.data().x).map(d => ({ ref: d.ref, i: d.data().i, o: JSON.parse(d.data().j) })), ten = new Map(song(sp).map(r => [r.o.id, chuan(r.o.name)]));
-    const ung = song(sh).filter(h => h.o.status === 'unpaid' && ma.some(m => m.phong === ten.get(h.o.roomId) && m.thang === h.o.month)), dung = ung.filter(h => Math.round(h.o.total) === n);
-    const gd = { luc: nay(), tien: n, phong: ma[0].phong, thang: ma[0].thang, kq: 'XONG', cho: false };
-    if (dung.length !== 1) { gd.kq = dung.length ? 'TRUNG_PHONG' : ung.length ? 'LECH_TIEN' : 'KHONG_HD'; gd.cho = true; t.set(rG, gd); return gd.kq; }
-    const h = dung[0], v = ((sv.exists && sv.data().v) || 0) + 1;
-    h.o.status = 'paid'; h.o.method = 'transfer'; h.o.paidDate = homNay(); gd.hd = h.o.id;
-    t.set(h.ref, { k: 'invoices', j: JSON.stringify(h.o), i: h.i, v }); t.set(refV(), { v, luc: nay(), ai: 'SePay' }, { merge: true }); t.set(rG, gd); return 'XONG';
+  const chuoi = [p.content, p.description, p.code].map(chuan).join('|'), vao = String(p.subAccount || p.accountNumber || '').replace(/\D/g, ''), vao2 = String(p.accountNumber || '').replace(/\D/g, '');
+  if (!/T(0[1-9]|1[0-2])20\d\d/.test(chuoi)) return 'KHONG_MA'; // tiền riêng của chủ tài khoản: không đọc, không lưu gì
+  const kq = await db.runTransaction(async t => {
+    const rG = col('tien').doc(so), g = await t.get(rG); if (g.exists) return { kq: 'DA_CO' };
+    const [sv, sp, sh, sc, ss] = await Promise.all([t.get(refV()), ...['rooms', 'invoices', 'props'].map(k => t.get(col('du_lieu').where('k', '==', k))), t.get(col('du_lieu').doc('meta~settings'))]);
+    const song = s => s.docs.filter(d => !d.data().x).map(d => ({ ref: d.ref, i: d.data().i, o: JSON.parse(d.data().j) })), rooms = song(sp).map(x => x.o), props = new Map(song(sc).map(x => [x.o.id, x.o])), S = ss.exists && !ss.data().x ? JSON.parse(ss.data().j) : {};
+    const ma = []; // { r, k: '' | 'P' | 'D', thang }
+    for (const r of rooms) {
+      for (const c of [r.ma, ...(r.maCu || [])]) if (/^[A-Z0-9]{6}$/.test(c || '')) for (const m of chuoi.matchAll(new RegExp(c + '([PD]?)T(0[1-9]|1[0-2])(20\\d\\d)', 'g'))) ma.push({ r, k: m[1], thang: m[3] + '-' + m[2] });
+      const ten = chuan(r.name); if (ten) for (const m of chuoi.matchAll(new RegExp('PHONG' + ten + 'T(0[1-9]|1[0-2])(20\\d\\d)', 'g'))) ma.push({ r, k: '', thang: m[2] + '-' + m[1] }); // hóa đơn gửi trước khi có mã phòng
+    }
+    if (!ma.length) return { kq: 'KHONG_MA' };
+    const hd = song(sh), ung = []; let daTra = false;
+    for (const m of ma) for (const h of hd) if (h.o.roomId === m.r.id && h.o.month === m.thang && !ung.some(u => u.h === h)) {
+      if (h.o.status === 'paid') { daTra = true; continue; } if (h.o.status !== 'unpaid') continue;
+      const con = tinh.conLai(h.o, tinh.phanTra(h.o, m.r, props.get(h.o.propId), S)), tong = con.reduce((a, b) => a + b.tien, 0), dung = con.filter(x => x.tien === n && (!m.k || x.k === m.k));
+      ung.push({ h, r: m.r, con, phan: m.k && dung.length === 1 ? dung : tong === n ? con : dung.length === 1 ? dung : [] });
+    }
+    const khop = ung.filter(u => u.phan.length), gd = { luc: nay(), tien: n, phong: ma[0].r.name, thang: ma[0].thang, kq: 'XONG', cho: false };
+    if (khop.length !== 1) { gd.kq = khop.length ? 'TRUNG_PHONG' : ung.length ? 'LECH_TIEN' : daTra ? 'DA_TRA' : 'KHONG_HD'; gd.cho = true; t.set(rG, gd); return gd; }
+    const { h, r, con, phan } = khop[0], v = ((sv.exists && sv.data().v) || 0) + 1, tk = tinh.accs(S).find(a => { const x = String(a.acc || '').replace(/\D/g, ''); return x && (x === vao || x === vao2); }), xong = phan.length === con.length, l = r.ma ? await t.get(col('zalo').doc(r.id)) : null, noi = !!(l && l.exists && l.data().ma === r.ma);
+    h.o.nhan = (h.o.nhan || []).concat(phan.map(x => { const a = tk || x.acc; return { k: x.k, n: x.tien, acc: a.id, loai: a.loai || '', ngay: homNay(), hc: 'transfer', sp: so }; }));
+    if (xong) { h.o.status = 'paid'; h.o.method = 'transfer'; h.o.paidDate = homNay(); if (noi) h.o.cam = nay(); } gd.hd = h.o.id;
+    t.set(h.ref, { k: 'invoices', j: JSON.stringify(h.o), i: h.i, v }); t.set(refV(), { v, luc: nay(), ai: 'SePay' }, { merge: true }); t.set(rG, gd);
+    return { kq: 'XONG', r, thang: h.o.month, tenPhan: phan.length === 1 ? phan[0].ten : '', conThieu: con.filter(x => !phan.includes(x)) };
   });
+  if (kq.kq === 'XONG') await bot.baoPhong(kq.r, `Đã nhận ${bot.tien(n)}${kq.tenPhan ? ' ' + kq.tenPhan.toLowerCase() : ''} phòng ${kq.r.name} tháng ${bot.thangVN(kq.thang)}.${kq.conThieu.length ? '\nCòn lại: ' + kq.conThieu.map(x => x.ten.toLowerCase() + ' ' + bot.tien(x.tien)).join(', ') + '.' : ' Cảm ơn bạn!'}`);
+  else if (kq.cho) await bot.baoChu(`Có ${bot.tien(n)} vào, nội dung phòng ${kq.phong} tháng ${bot.thangVN(kq.thang)}, nhưng ${{ LECH_TIEN: 'không khớp số tiền hóa đơn', DA_TRA: 'hóa đơn đã thanh toán rồi', KHONG_HD: 'chưa có hóa đơn tháng này', TRUNG_PHONG: 'khớp với nhiều phòng' }[kq.kq]}. Mở Logimi, mục Khách báo đã chuyển khoản để xử lý.`);
+  return kq.kq;
 }
 async function nhanSePay(req, res) {
   const k = String(req.headers.authorization || '').replace(/^apikey\s+/i, '').trim();
@@ -213,8 +231,11 @@ async function nhanSePay(req, res) {
 async function tienCho() { return { ds: (await col('tien').where('cho', '==', true).get()).docs.map(d => { const x = d.data(); return { id: d.id, phong: x.phong, thang: x.thang, tien: x.tien, luc: x.luc, kq: x.kq }; }).sort((a, b) => a.luc < b.luc ? -1 : 1) }; }
 async function tienXong(q) { if (!idOk(q.id, 60)) throw new Loi('SAI', 'Sai số giao dịch'); await col('tien').doc(q.id).update({ cho: false, xem: nay() }); return {}; }
 
+const tinh = require('./tinh');
+const bot = require('./zalo')({ db, col, refV, cai, quenCai: () => { nhoCai = null; }, bam, trung, Loi, idOk, chiChu, nay });
+
 /* ----- cửa vào ----- */
-const LAM = Object.assign({ tai, luu: (q, p) => luu(q, p.ten), luuAnh, layAnh, xoaAnh, dsAnh, luuHD, tienCho, tienXong, dsSaoLuu, laySaoLuu, layRieng, luuRieng }, TK);
+const LAM = Object.assign({ tai, luu: (q, p) => luu(q, p.ten), luuAnh, layAnh, xoaAnh, dsAnh, luuHD, tienCho, tienXong, dsSaoLuu, laySaoLuu, layRieng, luuRieng }, TK, bot.LENH);
 ff.http('api', async (req, res) => {
   const o = req.headers.origin; if (o && ORIGINS.includes(o)) { res.set('Access-Control-Allow-Origin', o); res.set('Vary', 'Origin'); }
   try {
@@ -222,6 +243,7 @@ ff.http('api', async (req, res) => {
     if (req.method === 'GET' || req.method === 'HEAD') return req.path.startsWith('/hd/') ? await xemHD(req, res) : res.status(200).json({ ok: true, app: 'logimi', ban: 2 });
     if (req.method !== 'POST') return res.status(405).json({ ok: false });
     if (req.path === '/sepay') return await nhanSePay(req, res);
+    if (req.path === '/zalo') return await bot.nhanZalo(req, res);
     const q = req.body && typeof req.body === 'object' ? req.body : {};
     if (q.lam === 'dangNhap') return res.json(Object.assign({ ok: true }, await dangNhap(q, req)));
     if (q.lam === 'taoChu') return res.json(Object.assign({ ok: true }, await taoChu(q, req)));
